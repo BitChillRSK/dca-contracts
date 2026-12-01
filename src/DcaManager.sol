@@ -763,8 +763,7 @@ contract DcaManager is IDcaManager, BitChillOwnable, ReentrancyGuardTransient {
         routeIndex = dcaSchedule.routeIndex;
         dcaSchedule.tokenBalance = newTokenBalance;
         emit DcaManager__TokenBalanceUpdated(token, scheduleId, newTokenBalance);
-        // Lending success means the external share claim was fully consumed; cash may still be net of
-        // a fee. The measured return is deliberately unused for the principal debit.
+        // Keep the requested principal debit regardless of the handler's measured payout.
         handler = _handler(token, routeIndex);
         handler.withdrawToken(msg.sender, withdrawalAmount);
     }

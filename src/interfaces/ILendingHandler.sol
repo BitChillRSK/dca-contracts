@@ -101,9 +101,8 @@ interface ILendingHandler is ITokenHandler {
      *        handler's route. Interest is `share-backed stablecoin - this amount`, or zero.
      * @dev Called only by DcaManager. Returns without redemption or payout when there is no interest.
      *      Interest uses the current exchange rate and floored share value. Redemption debits rounded-up
-     *      shares and requires exact external consumption. Pays the measured stablecoin received, which can exceed the
-     *      calculated interest through rounding, including by one token base unit, or be reduced by
-     *      fees or realized loss.
+     *      shares and requires exact external consumption. Pays measured redemption proceeds, which can
+     *      differ from calculated interest through rounding, fees, or realized loss.
      */
     function withdrawInterest(address user, uint256 stablecoinLockedInDcaSchedules) external;
 
