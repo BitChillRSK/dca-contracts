@@ -80,7 +80,7 @@ interface IPurchaseUniswap {
     /// @notice `pathHash` is not allowlisted on this handler.
     error PurchaseUniswap__PurchasePathNotAllowed(bytes32 pathHash);
     /**
-     * @notice A later hop stopped short and left an intermediate token in the shared router.
+     * @notice An intermediate token's router balance differs from its pre-swap balance.
      * @dev The comparison is against the router's own pre-swap balance, not zero, so dust anyone can send
      *      to a public contract does not block purchases.
      */
@@ -120,19 +120,19 @@ interface IPurchaseUniswap {
      * @notice Set the swap-time oracle floor as a 1e18-scaled fraction of the oracle-implied rBTC.
      * @param amountOutMinimumPercent New fraction. Must be between `MIN_AMOUNT_OUT_MINIMUM_PERCENT` (95%)
      *        and 100%.
-     * @dev Uniswap `amountOutMinimum` is `max(thisFloor, minRbtcOut)`, so the swapper's quote-derived
-     *      `minRbtcOut` sets operational tightness and this value is the bound that holds when that
-     *      minimum is absent, stale, or hostile. Deploy it loose enough that a healthy batch never
-     *      reverts on it; the swapper, not this setter, is the weekly knob. Reverts with
+     * @dev Owner-only. The swap uses the greater of the oracle floor and the caller minimum
+     *      scaled to actual retrieved input. Reverts with
      *      `PurchaseUniswap__AmountOutMinimumPercentUnchanged` if it equals the current floor.
      */
     function setAmountOutMinimumPercent(uint256 amountOutMinimumPercent) external;
 
     /**
-     * @notice Point min-out at a new MoC BTC/USD oracle.
+     * @notice Set the MoC BTC/USD oracle used to calculate the swap floor.
      * @param newOracle New oracle. Cannot be zero.
-     * @dev Not bounded by `MIN_AMOUNT_OUT_MINIMUM_PERCENT`: a new oracle moves the floor in one call.
-     *      Reverts with `PurchaseUniswap__OracleUnchanged` if it is already the oracle.
+     * @dev Owner-only. The setter checks only the address. Reverts with
+     *      `PurchaseUniswap__OracleUnchanged` if it is already the oracle. The 95% minimum applies to
+     *      the output implied by the configured feed. Replacing the feed can move the floor in one
+     *      transaction without a price check against the previous feed.
      */
     function setMocOracle(address newOracle) external;
 

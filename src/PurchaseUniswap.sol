@@ -116,16 +116,14 @@ abstract contract PurchaseUniswap is PurchaseRbtc, IPurchaseUniswap {
     /*//////////////////////////////////////////////////////////////
                            EXTERNAL FUNCTIONS
     //////////////////////////////////////////////////////////////*/
-    /**
-     * @inheritdoc IPurchaseUniswap
-     * @dev The arrays are `memory` on purpose. The path helpers they reach are shared with the
-     *      constructor, which can only pass `memory`, so `calldata` here would be copied at each helper
-     *      call. That measured dearer than the single copy the ABI decoder makes.
-     */
+    /// @inheritdoc IPurchaseUniswap
     function setPurchasePathAllowed(address[] memory intermediateTokens, uint24[] memory poolFeeRates, bool allowed)
         external
         onlyOwner
     {
+        // The arrays are `memory` on purpose. The path helpers they reach are shared with the
+        // constructor, which can only pass `memory`, so `calldata` here would be copied at each helper
+        // call. That measured dearer than the single copy the ABI decoder makes.
         bytes memory encodedPath = _encodePurchasePath(intermediateTokens, poolFeeRates);
         bytes32 pathHash = keccak256(encodedPath);
         if (!allowed && keccak256(s_swapPath) == pathHash) {

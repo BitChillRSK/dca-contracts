@@ -10,7 +10,8 @@ import {PurchaseMoc} from "../PurchaseMoc.sol";
  * @custom:security-contact security@bitchill.app
  * @notice Idle DOC + MoC: deposits stay on the handler; buys redeem DOC for rBTC at Money on Chain.
  * @dev Constructor-only leaf. Only its immutable DcaManager moves principal, buys, or withdraws rBTC;
- *      the owner controls fee settings and collection. It has no pause or owner rescue path.
+ *      the owner controls fee settings and collection. It has no pause or owner rescue path. MoC
+ *      redeems at its protocol price, so this route has no pool-slippage floor.
  */
 contract IdleDocHandlerMoc is IdleHandler, PurchaseMoc {
     /**

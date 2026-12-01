@@ -10,7 +10,7 @@ import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
 /**
  * @title PurchaseRbtc
  * @author BitChill team: Antonio Rodríguez-Ynyesto
- * @notice Shared rBTC purchase pipeline, accumulated-balance accounting, and signer withdrawals.
+ * @notice Purchase pipeline every handler leaf inherits; the leaf's route supplies the venue.
  */
 abstract contract PurchaseRbtc is IPurchaseRbtc, PurchaseFees, DcaManagerAccessControl, StablecoinSource {
     /*//////////////////////////////////////////////////////////////
@@ -175,9 +175,7 @@ abstract contract PurchaseRbtc is IPurchaseRbtc, PurchaseFees, DcaManagerAccessC
         }
     }
 
-    /**
-     * @dev Credit `floor(Q × F / G)` rBTC; emit `floor(retrieved × F / G)` stablecoin. No-op at zero.
-     */
+    /// @dev Credit `floor(Q × F / G)` rBTC; emit `floor(retrieved × F / G)` stablecoin. No-op at zero.
     function _creditFee(uint256 feeRbtc, uint256 totalFee, uint256 purchaseAmountsSum, uint256 totalStablecoinRetrieved)
         private
     {

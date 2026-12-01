@@ -6,7 +6,8 @@ import {IStablecoinSource} from "./IStablecoinSource.sol";
 /**
  * @title IPurchaseRbtc
  * @author BitChill team: Antonio Rodríguez-Ynyesto
- * @notice Shared rBTC purchase and signer-withdrawal surface. Called only by DcaManager.
+ * @notice Shared rBTC purchase, signer-withdrawal, and accumulated-balance surface.
+ * @dev Only DcaManager may call the mutators. Any account may read accumulated balances.
  */
 interface IPurchaseRbtc is IStablecoinSource {
     /*//////////////////////////////////////////////////////////////
@@ -14,7 +15,10 @@ interface IPurchaseRbtc is IStablecoinSource {
     //////////////////////////////////////////////////////////////*/
     /// @notice Accumulated rBTC was paid to `user` (`msg.sender` on DcaManager).
     event PurchaseRbtc__rBtcWithdrawn(address indexed user, uint256 amount);
-    /// @notice One schedule in a batch bought rBTC. `amountSpent` is that row's share of gross stablecoin.
+    /**
+     * @notice The purchase result for one schedule in a successful batch.
+     * @dev `amountSpent` is the row's share of gross stablecoin spent. `rBtcBought` can round to zero.
+     */
     event PurchaseRbtc__RbtcBought(
         address indexed user,
         address indexed tokenSpent,
@@ -41,7 +45,7 @@ interface IPurchaseRbtc is IStablecoinSource {
     error PurchaseRbtc__rBtcWithdrawalFailed();
     /// @notice The purchase path returned no rBTC for this batch.
     error PurchaseRbtc__RbtcBatchPurchaseFailed(address tokenSpent);
-    /// @notice The measured rBTC this batch bought is below the minimum the caller attached to it.
+    /// @notice Measured gross output is below the caller minimum scaled to actual retrieved input.
     error PurchaseRbtc__BelowSwapperMinimum(uint256 rbtcReceived, uint256 minRbtcOut);
     /// @notice A positive quoted output minimum requires a nonzero quoted stablecoin input.
     error PurchaseRbtc__ZeroQuotedStablecoinInput();
@@ -66,8 +70,10 @@ interface IPurchaseRbtc is IStablecoinSource {
      *      weighted at their stablecoin value; a row worth nothing reverts the batch. Fees use the
      *      funded weights. Measured output `Q` splits over their sum (`G`): buyers
      *      `floor(Q × netᵢ / G)`, collector `floor(Q × F / G)`, floor dust uncredited.
-     *      `amountSpent` is each row's share of retrieved gross. Exact stablecoin consumption
-     *      required. Collector fee credited last on the same accumulated-rBTC books.
+     *      Requires exact stablecoin consumption. Credits the collector fee last. A funding clamp
+     *      emits no dedicated event: `TokenBalanceUpdated` records the resulting schedule balance
+     *      after its nominal debit, while `RbtcBought.amountSpent` records funded spending. DcaManager
+     *      supplies non-empty, equal-length arrays; this handler does not validate their lengths.
      */
     function batchBuyRbtc(
         address[] calldata buyers,

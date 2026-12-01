@@ -9,8 +9,9 @@ import {TropykusHandler} from "./TropykusHandler.sol";
  * @author BitChill team: Antonio Rodríguez-Ynyesto
  * @notice Test-only Tropykus lending + Uniswap V3 handler; excluded from production deployment.
  * @dev Constructor-only leaf. Only its immutable DcaManager moves principal, buys, or withdraws rBTC;
- *      the owner controls fees, oracle, path allowlist, and floor. Holds standing max stablecoin
- *      approvals to SwapRouter02 and the kToken, restorable by anyone.
+ *      the owner controls fees, oracle, path allowlist, and floor. It has no pause or owner rescue
+ *      path. Holds standing max stablecoin approvals to SwapRouter02 and the kToken, restorable by
+ *      anyone.
  */
 contract TropykusHandlerDex is TropykusHandler, PurchaseUniswap {
     /**

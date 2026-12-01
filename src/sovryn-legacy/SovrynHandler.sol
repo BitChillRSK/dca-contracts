@@ -8,6 +8,7 @@ import {IiToken} from "./IiToken.sol";
  * @title SovrynHandler
  * @author BitChill team: Antonio Rodríguez-Ynyesto
  * @notice Sovryn adapter: iToken mint/burn. Share accounting lives on LendingHandler.
+ * @dev Test-only adapter, excluded from production deployment; local and fork lanes retain coverage.
  */
 abstract contract SovrynHandler is LendingHandler {
     /*//////////////////////////////////////////////////////////////

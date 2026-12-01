@@ -35,7 +35,12 @@ interface ILendingHandler is ITokenHandler {
     event LendingHandler__SharesRedeemed(address indexed user, uint256 underlyingAmount, uint256 sharesAmountRedeemed);
     /// @notice A batch redemption's measured stablecoin and share totals.
     event LendingHandler__SharesRedeemedBatch(uint256 underlyingAmount, uint256 sharesAmountRedeemed);
-    /// @notice Interest was paid out to `user` in `token`.
+    /**
+     * @notice Interest redemption proceeds were paid to `user` in `token`.
+     * @dev `underlyingAmountWithdrawn` is the stablecoin measured on redemption and sent to the user,
+     *      not the calculated interest or a measured recipient-balance delta.
+     *      No event is emitted when no interest is available.
+     */
     event LendingHandler__InterestWithdrawn(
         address indexed user, address indexed token, uint256 underlyingAmountWithdrawn
     );
@@ -55,7 +60,7 @@ interface ILendingHandler is ITokenHandler {
     error LendingHandler__UnderlyingMismatch();
     /// @notice The lending protocol accepted a deposit call but this handler gained no shares.
     error LendingHandler__LendingProtocolDepositFailed();
-    /// @notice A zero-cash redemption reports its consumed receipt shares before the call rolls back.
+    /// @notice The handler's receipt-share balance fell by `sharesRedeemed` and it received no stablecoin.
     error LendingHandler__ZeroStablecoinReceived(uint256 sharesRedeemed);
     /**
      * @notice A batch row's buyer holds no shares worth any stablecoin.
@@ -64,11 +69,9 @@ interface ILendingHandler is ITokenHandler {
      */
     error LendingHandler__ZeroShareValue(address user, uint256 requested, uint256 available);
     /**
-     * @notice The lending protocol did not consume exactly the receipt shares BitChill debited.
-     * @dev `balanceBefore` / `balanceAfter` are the handler's external receipt-share balances
-     *      around the protocol call. Covers zero, partial, excessive, and increasing balances without
-     *      an arithmetic panic. A share withdrawal reverts with it only when the balance does not fall
-     *      or falls by more than the user's booked shares (`intendedDecrease`).
+     * @notice The handler's receipt-share balance did not decrease by a valid amount.
+     * @dev Redemption requires a decrease of exactly `intendedDecrease`. A share withdrawal requires
+     *      a positive decrease of at most `intendedDecrease`, the user's booked shares.
      */
     error LendingHandler__ShareConsumptionMismatch(
         uint256 intendedDecrease, uint256 balanceBefore, uint256 balanceAfter
@@ -89,11 +92,14 @@ interface ILendingHandler is ITokenHandler {
     //////////////////////////////////////////////////////////////*/
 
     /**
-     * @notice Pay `user` the stablecoin interest above `stablecoinLockedInDcaSchedules`.
+     * @notice Redeem lending shares for `user`'s accrued interest.
      * @param user The address receiving the interest.
      * @param stablecoinLockedInDcaSchedules Principal DcaManager still locks for this user on this
      *        handler's route. Interest is `share-backed stablecoin - this amount`, or zero.
-     * @dev Called only by DcaManager. No-op when there is no interest.
+     * @dev Called only by DcaManager. Returns without redemption or payout when there is no interest.
+     *      Interest uses the current exchange rate and floored share value. Redemption debits rounded-up
+     *      shares and requires exact external consumption. Pays measured redemption proceeds, which can
+     *      differ from calculated interest through rounding, fees, or realized loss.
      */
     function withdrawInterest(address user, uint256 stablecoinLockedInDcaSchedules) external;
 
@@ -117,11 +123,8 @@ interface ILendingHandler is ITokenHandler {
      * @param stablecoinLockedInDcaSchedules Principal DcaManager still locks for this user on this
      *        handler's route.
      * @return Accrued interest in stablecoin units, or zero.
-     * @dev Deliberately not a `view`, and do not make it one: the figure is taken at the market's
-     *      current exchange rate, which on a market that accrues lazily is a call that updates that
-     *      rate. This is the figure a caller may spend against, so it must not sit a poke behind what
-     *      a withdrawal would pay. The non-view mutability costs consumers nothing because only
-     *      DcaManager can reach this function; `quoteAccruedInterest` is the `view` display read.
+     * @dev Called only by DcaManager. Uses the market's current rate to determine the interest that
+     *      can fund a top-up. Reading this rate can trigger accrual. Use `quoteAccruedInterest` for a view.
      */
     function getAccruedInterest(address user, uint256 stablecoinLockedInDcaSchedules) external returns (uint256);
 
@@ -145,15 +148,13 @@ interface ILendingHandler is ITokenHandler {
     function getUserShares(address user) external view returns (uint256);
 
     /**
-     * @notice The same figure as `getAccruedInterest`, read without poking the market.
+     * @notice Interest above locked principal at the market's view exchange rate.
      * @param user Account to query.
      * @param stablecoinLockedInDcaSchedules Principal DcaManager still locks for this user on this
      *        handler's route.
      * @return Accrued interest in stablecoin units, or zero.
-     * @dev The display quote, and what keeps `IDcaManager.getAccruedInterest` a `view`. On a market
-     *      that accrues lazily this can sit below what `getAccruedInterest` reports, never above,
-     *      because a stored rate only trails a current one. The quote therefore never exceeds the
-     *      top-up ceiling; DcaManager separately enforces its minimum purchase-boundary rule.
+     * @dev Called only by DcaManager. On a market that accrues lazily, the view rate can trail the
+     *      current rate. This function enforces no ordering between the two rates.
      */
     function quoteAccruedInterest(address user, uint256 stablecoinLockedInDcaSchedules) external view returns (uint256);
 }

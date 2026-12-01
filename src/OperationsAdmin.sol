@@ -14,8 +14,7 @@ import {SafeCast} from "@openzeppelin/contracts/utils/math/SafeCast.sol";
  * @title OperationsAdmin
  * @author BitChill team: Antonio Rodríguez-Ynyesto
  * @custom:security-contact security@bitchill.app
- * @notice Registry through which every route class, handler assignment, and swapper check is
- *         resolved.
+ * @notice Registry through which every route class, handler assignment, and swapper check is resolved.
  * @dev The owner registers route classes and assigns each token-route pair once; neither can be
  *      remapped, preserving exits through retired routes. Per-pair deposit pauses are reversible and
  *      block only new inflows. The owner also manages the swapper allowlist.
@@ -57,10 +56,7 @@ contract OperationsAdmin is IOperationsAdmin, BitChillOwnable {
                            EXTERNAL FUNCTIONS
     //////////////////////////////////////////////////////////////*/
 
-    /**
-     * @inheritdoc IOperationsAdmin
-     * @dev Recovery from a mistaken class is a new index, not a mutation of this one.
-     */
+    /// @inheritdoc IOperationsAdmin
     function registerRoute(uint256 index, bool lends) external onlyOwner {
         uint32 routeIndex = index.toUint32();
         if (s_routeClass[routeIndex] != RouteClass.Unregistered) {
@@ -70,11 +66,7 @@ contract OperationsAdmin is IOperationsAdmin, BitChillOwnable {
         emit OperationsAdmin__RouteRegistered(routeIndex, lends);
     }
 
-    /**
-     * @inheritdoc IOperationsAdmin
-     * @dev Recovery from a mistaken assignment uses a new route because this registry cannot prove a
-     *      handler is empty.
-     */
+    /// @inheritdoc IOperationsAdmin
     function assignHandler(address token, uint256 routeIndex, address handler) external onlyOwner {
         uint32 route = routeIndex.toUint32();
         if (handler.code.length == 0) revert OperationsAdmin__EoaCannotBeHandler(handler);
@@ -110,12 +102,10 @@ contract OperationsAdmin is IOperationsAdmin, BitChillOwnable {
         emit OperationsAdmin__HandlerAssigned(token, route, handler);
     }
 
-    /**
-     * @inheritdoc IOperationsAdmin
-     * @dev The flag lives here rather than on the handler so governance can stop deposits without a
-     *      handler that must be trusted to unpause itself.
-     */
+    /// @inheritdoc IOperationsAdmin
     function setDepositsPaused(address token, uint256 routeIndex, bool paused) external onlyOwner {
+        // The flag lives here rather than on the handler so governance can stop deposits without a
+        // handler that must be trusted to unpause itself.
         uint32 route = routeIndex.toUint32();
         TokenRoute storage tokenRoute = s_tokenRoute[token][route];
         if (tokenRoute.handler == address(0)) {
@@ -158,12 +148,12 @@ contract OperationsAdmin is IOperationsAdmin, BitChillOwnable {
     }
 
     /// @inheritdoc IOperationsAdmin
-    function getHandler(address token, uint256 routeIndex) external view returns (address) {
+    function getHandler(address token, uint256 routeIndex) external view returns (address handler) {
         return s_tokenRoute[token][routeIndex.toUint32()].handler;
     }
 
     /// @inheritdoc IOperationsAdmin
-    function areDepositsPaused(address token, uint256 routeIndex) external view returns (bool) {
+    function areDepositsPaused(address token, uint256 routeIndex) external view returns (bool paused) {
         return s_tokenRoute[token][routeIndex.toUint32()].depositsPaused;
     }
 }

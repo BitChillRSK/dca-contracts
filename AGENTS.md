@@ -130,6 +130,16 @@ valid for contracts`). Header NatSpec is own-file — it does not cross `is` to 
 does not travel down an inheritance chain either, so `SovrynDocHandlerMoc` inherits nothing from
 `SovrynHandler`'s header. The header layer is therefore written by hand, and this is where.
 
+**A local tag replaces the inherited ones of its type.** `@inheritdoc` copies only the tag types the
+function does not write itself, so a local `@dev` under `@inheritdoc` hides the interface's `@dev` from
+the compiled devdoc and the explorer. The same holds for `@notice`, and per type for `@param` and
+`@return`: one local `@param` drops every inherited `@param`, not just its own. An implementation of
+an interface function therefore carries a plain `/// @inheritdoc`. A caller-facing fact goes on the
+interface; an implementation-only fact is a `//` comment beside the code it explains. Name parameters
+and return values as the interface does: an inherited `@param` keeps the interface's name, so a renamed
+parameter is published under a name its ABI does not use; an inherited `@return` takes the
+implementation's name. Unnamed returns use positional keys such as `_0` and `_1`.
+
 **A deployed contract must be readable on its own.** Anyone auditing this protocol lands on the verified
 concrete contract. Every contract that is actually deployed — `DcaManager`, `OperationsAdmin`, and the
 handler leaves — carries a short `@dev` covering its own security and lifecycle model: what is

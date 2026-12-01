@@ -7,7 +7,8 @@ pragma solidity 0.8.36;
  * @notice Governance registry for route classes, token handlers, swappers, and per-pair deposit pause.
  * @dev The owner registers route classes and token-route handlers once, preserving exits through
  *      retired routes. One handler address may back only one pair because its accounting is keyed by
- *      user alone. Deposit pauses affect only inflows; the swapper allowlist remains mutable.
+ *      user alone. All registry mutations are owner-only. Deposit pauses block only schedule creation
+ *      and deposits, not interest top-ups. The swapper allowlist remains mutable.
  */
 interface IOperationsAdmin {
     /**
@@ -86,6 +87,7 @@ interface IOperationsAdmin {
      *        stores. Index 0 is pre-registered as idle by the constructor, which emits
      *        `RouteRegistered(0, false)` like any other registration.
      * @param lends True to classify the route as lending; false to classify it as idle.
+     * @dev Recovery from a mistaken class is a new index, not a mutation of this one.
      */
     function registerRoute(uint256 index, bool lends) external;
 
@@ -101,7 +103,8 @@ interface IOperationsAdmin {
      *      handler's immutable `i_dcaManager()` equals the intended deployment's manager and its code
      *      matches the released artifact. One handler address may back only one pair.
      *      An accepted handler bound to another manager permanently occupies the pair and rejects deposits
-     *      through the intended manager.
+     *      through the intended manager. Recovery from a mistaken assignment uses a new route because
+     *      this registry cannot prove a handler is empty.
      */
     function assignHandler(address token, uint256 routeIndex, address handler) external;
 
@@ -113,8 +116,8 @@ interface IOperationsAdmin {
      * @dev A circuit breaker for one `(token, routeIndex)` pair, not a protocol pause. Checked only
      *      before schedule creation and deposit move cash; every other pair is untouched. The pause
      *      does not block purchases, edits, deletion or withdrawals. A protected window can block
-     *      edits, deletion and withdrawals. The route's external venues can block purchases and exits:
-     *      its swap venue or, on a lending route, its lending venue. The pair must be assigned and
+     *      edits, deletion and withdrawals. The route's swap venue can block purchases; on a lending
+     *      route, its lending venue can block purchases and exits. The pair must be assigned and
      *      the flag must change; each pair is updated separately.
      */
     function setDepositsPaused(address token, uint256 routeIndex, bool paused) external;

@@ -14,16 +14,20 @@ interface ITokenHandler is IStablecoinSource {
     //////////////////////////////////////////////////////////////*/
     /// @notice Stablecoin was pulled from `user` onto this handler.
     event TokenHandler__TokenDeposited(address indexed token, address indexed user, uint256 amount);
-    /// @notice Principal left this handler to `user`. Interest payouts emit `InterestWithdrawn` instead.
+    /**
+     * @notice Principal left this handler to `user`. Interest payouts emit `InterestWithdrawn` instead.
+     * @dev `amount` is the measured decrease in this handler's stablecoin balance, not requested principal.
+     *      A zero lending payout emits no `TokenWithdrawn`.
+     */
     event TokenHandler__TokenWithdrawn(address indexed token, address indexed user, uint256 amount);
 
     /*//////////////////////////////////////////////////////////////
                                  ERRORS
     //////////////////////////////////////////////////////////////*/
     /**
-     * @notice The handler measured something other than the requested amount after `transferFrom`.
-     * @dev Fee-on-transfer is not a supported token class, so any shortfall (including a zero receipt) or
-     *      over-delivery reverts instead of crediting a schedule the user did not ask for.
+     * @notice The measured stablecoin receipt does not match the requested deposit.
+     * @dev Fee-on-transfer is not a supported token class. This error covers shortfalls, including a
+     *      zero receipt for a positive request, and over-delivery.
      * @param requested The amount the DCA manager asked this handler to pull from the user.
      * @param received The `balanceOf(address(this))` delta measured around `transferFrom`.
      */
@@ -37,22 +41,22 @@ interface ITokenHandler is IStablecoinSource {
      * @notice Pull `amount` of this handler's stablecoin from `user` for DCA.
      * @param user The user making the deposit. Must have approved this handler.
      * @param amount The amount requested from the user.
-     * @dev Measures a `balanceOf` delta around `transferFrom` and reverts `TokenHandler__DepositAmountMismatch`
-     *      unless it equals `amount`. Callers credit `amount`; a successful call never received something else.
+     * @dev The measured `transferFrom` receipt must equal `amount`. A lending handler also requires
+     *      exact market consumption and credits the measured receipt-share gain. Zero gained shares revert.
      */
     function depositToken(address user, uint256 amount) external;
 
     /**
-     * @notice Send `amount` of this handler's stablecoin to `user`.
+     * @notice Withdraw stablecoin for `user` against the requested principal.
      * @param user The user receiving the withdrawal.
      * @param amount The amount requested. A lending handler may clamp first to the user's position;
      *        an idle handler pays the requested amount from pooled cash (schedule liability is the book).
-     * @return withdrawnAmount The amount that left this contract, measured as a `balanceOf(address(this))`
-     *         delta around `safeTransfer`. This measures handler cash, not the user's balance, and it is
-     *         not what a schedule's principal is debited by: principal is reduced by the amount requested.
-     *         On a lending route a successful call guarantees the external receipt-share claim for that
-     *         request was fully consumed, so a cash shortfall is a fee or realized loss with no unpaid
-     *         claim left withdrawable — not a reason to re-credit principal.
+     * @return withdrawnAmount The measured decrease in this handler's stablecoin balance around the payout,
+     *         not the requested principal.
+     * @dev Each lending redemption requires the external share decrease to equal the virtual share debit.
+     *      Pays measured redemption proceeds, which can differ from the request through rounding, fees,
+     *      or realized loss. A position worth zero stablecoin returns zero without redemption or transfer.
+     *      The withdrawal clamp emits no dedicated event.
      */
     function withdrawToken(address user, uint256 amount) external returns (uint256 withdrawnAmount);
 }

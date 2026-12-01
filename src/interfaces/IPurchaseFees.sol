@@ -52,9 +52,10 @@ interface IPurchaseFees {
     /// @notice The address that receives purchase fees was set at construction or changed by the owner.
     event PurchaseFees__FeeCollectorAddressSet(address indexed feeCollector);
     /**
-     * @notice Non-zero purchase fee credited to the collector's accumulated rBTC.
-     * @dev `rbtcAmount` is `floor(Q × F / G)`; `stablecoinAmount` is `floor(retrieved × F / G)`.
-     *      Independent floors; their ratio is an approximate all-in price.
+     * @notice A positive rBTC purchase fee was credited to the collector.
+     * @dev `rbtcAmount` is `floor(Q × F / G)` and `stablecoinAmount` is `floor(S × F / G)`.
+     *      `Q` and `S` are measured gross rBTC output and stablecoin input. `F` is the sum of
+     *      per-row stablecoin fees and `G` is the sum of funded row weights.
      */
     event PurchaseFees__FeeCredited(address indexed collector, uint256 rbtcAmount, uint256 stablecoinAmount);
 
@@ -82,14 +83,16 @@ interface IPurchaseFees {
      * @param feePurchaseLowerBound Purchase amount at or below which `maxFeeRate` applies, in the token's
      *        base units: 250 tokens is `250e6` for a 6-decimal token and `250e18` for an 18-decimal one.
      * @dev The only mutation path for these three values: there are no individual bound or rate
-     *      setters. Writes each field that changed and emits only those events.
+     *      setters. Owner-only. Writes each field that changed and emits only those events. Valid
+     *      unchanged parameters succeed without writes or events. The lower bound must fit `uint112`.
      */
     function setFeeRateParams(uint256 minFeeRate, uint256 maxFeeRate, uint256 feePurchaseLowerBound) external;
 
     /**
      * @notice Set the address that receives purchase fees on the accumulated-rBTC books.
      * @param feeCollector New collector. Cannot be zero.
-     * @dev Reverts with `PurchaseFees__FeeCollectorUnchanged` if it is already the collector.
+     * @dev Owner-only. Reverts with `PurchaseFees__FeeCollectorUnchanged` if it is already the collector.
+     *      Existing credits remain claimable by the previous collector.
      */
     function setFeeCollector(address feeCollector) external;
 
