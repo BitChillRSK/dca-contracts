@@ -38,9 +38,8 @@ interface ILendingHandler is ITokenHandler {
     /**
      * @notice Interest redemption proceeds were paid to `user` in `token`.
      * @dev `underlyingAmountWithdrawn` is the stablecoin measured on redemption and sent to the user,
-     *      not the calculated interest or a measured recipient-balance delta. Share rounding, fees,
-     *      or realized loss can change the payout. No event is emitted when no interest is available.
-     *      Interest payouts do not emit `TokenWithdrawn`.
+     *      not the calculated interest or a measured recipient-balance delta.
+     *      No event is emitted when no interest is available.
      */
     event LendingHandler__InterestWithdrawn(
         address indexed user, address indexed token, uint256 underlyingAmountWithdrawn

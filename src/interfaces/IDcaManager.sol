@@ -124,7 +124,7 @@ interface IDcaManager {
     );
     /**
      * @notice A schedule was deleted. `refundedAmount` is the measured handler outflow, not the retired principal.
-     * @dev Deletion emits no `TokenBalanceUpdated`. A zero-principal deletion makes no handler withdrawal call.
+     * @dev A zero-principal deletion makes no handler withdrawal call.
      */
     event DcaManager__DcaScheduleDeleted(
         address indexed user, address indexed token, uint64 indexed scheduleId, uint256 refundedAmount
@@ -248,10 +248,9 @@ interface IDcaManager {
      *        the protocol minimum.
      * @param routeIndex OperationsAdmin route that will hold the funds (idle or lending).
      * @dev Ids are the creation nonce, starting at 1. Reverts `DcaManager__DepositsPaused` before any
-     *      transfer if governance paused deposits on `token` × `routeIndex`.
-     *      Deposit, purchase amount, period, and route must fit `uint128`,
-     *      `uint96`, `uint32`, and `uint32`, respectively. Creation also enforces the per-token
-     *      schedule cap and the `uint64` creation nonce limit.
+     *      transfer if governance paused deposits on `token` × `routeIndex`. Deposit, purchase amount,
+     *      period, and route must fit `uint128`, `uint96`, `uint32`, and `uint32`, respectively. Creation
+     *      also enforces the per-token schedule cap and the `uint64` creation nonce limit.
      */
     function createDcaSchedule(
         address token,

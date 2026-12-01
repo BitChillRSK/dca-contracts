@@ -25,7 +25,7 @@ The findings table is [R130-INTERFACE-FINDINGS.md](./R130-INTERFACE-FINDINGS.md)
 - [x] Cover protected windows, reentrancy, measured lending payouts, clamp visibility, event fields, caller access, and rate assumptions.
 - [x] Check every declared error and event for production use, accuracy, and renamed references.
 - [x] Preserve accurate descriptions of the audit fixes.
-- [x] Apply the owner-requested review cleanup: remove repeated availability and payout text, omit numeric rounding examples, and correct the owning implementation comment.
+- [x] Apply the owner-requested review cleanup: remove repeated availability and payout text, omit numeric rounding examples, and remove the redundant implementation comment.
 - [x] Keep NatSpec on interfaces, generic shared descriptions, current facts, and the delimiter rule.
 - [x] Prove runtime and creation bytecode identity against the base under both compiler profiles.
 
@@ -43,7 +43,7 @@ The findings table is [R130-INTERFACE-FINDINGS.md](./R130-INTERFACE-FINDINGS.md)
 - `src/interfaces/IPurchaseRbtc.sol`
 - `src/interfaces/IPurchaseUniswap.sol`
 - `src/interfaces/ITokenHandler.sol`
-- `src/DcaManager.sol` — review-authorized expansion from the interface file list: correct the withdrawal comment that overstates share consumption.
+- `src/DcaManager.sol` — review-authorized expansion from the interface file list: remove the withdrawal comment that overstates share consumption; retain the existing function description.
 - Review only: `src/interfaces/IStablecoinSource.sol`, `src/layerbank/ILayerBankHandler.sol`
 - This spec, `docs/relaunch/R130-INTERFACE-FINDINGS.md`, `docs/relaunch/IMPLEMENTATION_ORDER.md`, `docs/relaunch/README.md`
 

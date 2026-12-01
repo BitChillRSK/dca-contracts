@@ -10,7 +10,7 @@ The statement and correction columns use concise summaries; the source diff cont
 
 | File and base line | Existing statement or omission | Current implementation | Correction |
 |---|---|---|---|
-| `src/DcaManager.sol:766` (`_withdrawToken payout comment`) | A successful lending withdrawal allegedly consumes the full external claim. | A zero-value position can return without redemption; the manager ignores measured payout for its principal debit. | Keep the requested principal debit regardless of the handler's measured payout. |
+| `src/DcaManager.sol:766` (`_withdrawToken payout comment`) | A successful lending withdrawal allegedly consumes the full external claim. | A zero-value position can return without redemption; the manager ignores measured payout for its principal debit. | Remove the redundant comment. The existing function description states the requested-principal rule. |
 | `src/interfaces/IDcaManager.sol:6` (`IDcaManager`) | The header omits the common reentrancy rule. | Every external schedule mutator uses the transient guard. | Every external schedule mutator, including both purchase entry points, is non-reentrant. |
 | `src/interfaces/IDcaManager.sol:76` (`DcaManager__TokenBalanceUpdated`) | The event lists covered operations but does not define amount or the share-exit exception. | amount is the resulting balance; share exits skip schedules already at zero. | `amount` is the resulting principal balance, not the change or measured payout. |
 | `src/interfaces/IDcaManager.sol:122` (`DcaManager__DcaScheduleDeleted`) | The event describes a refund that can differ from principal, without the zero-principal call behavior. | Deletion reports measured outflow and skips the handler call for zero principal. | `refundedAmount` is the measured handler outflow, not the retired principal. A zero-principal deletion makes no handler withdrawal call. |
@@ -106,7 +106,7 @@ The broader deployment build was stopped during test compilation; no test execut
 
 Passed: all ten deployable first-party contracts have byte-identical metadata-stripped creation and runtime code
 against `8cf01e68`, under both profiles: 40 successful byte comparisons. The review follow-up also
-passes the same 40 comparisons against the prior PR head, `5bef2744`.
+passes the same 40 comparisons against the prior PR head, `f6305b06`.
 This includes all eight handler leaves, including the four legacy leaves, plus DcaManager and OperationsAdmin.
 The comparison reads each known artifact path derived from `src/`; it does not search artifact directories.
 For each bytecode object, it decodes the trailing two-byte metadata length, validates a CBOR-map prefix,
@@ -166,5 +166,9 @@ No local test lanes or forks apply to these comment-only changes.
 - Centralized withdrawal mechanics on `ITokenHandler.withdrawToken` and interest mechanics on `ILendingHandler.withdrawInterest`. Manager functions refer to those rules; event comments define measured fields and coverage.
 - Removed the token-base-unit rounding examples. The shared interfaces enforce no fixed payout-excess bound.
 - Removed the batch-funding reference from withdrawal documentation and the repeated panic explanation from the deposit error. `TokenHandler.depositToken` retains the arithmetic-panic detail.
-- Corrected `DcaManager._withdrawToken`'s owning comment through the reviewed implementation dependency. It states why the manager ignores measured payout, without promising share consumption.
+- Removed `DcaManager._withdrawToken`'s redundant payout comment through the reviewed implementation dependency. The existing function description retains the requested-principal rule.
 - Rebuilt the findings table with one row per changed comment block and sorted base locations. Kept all ten SHA-256 rows contiguous with their table header.
+
+### Second review cleanup
+
+Removed the repeated implementation comment instead of replacing it. Removed event sentences already covered by the payout functions and `TokenBalanceUpdated`. Rewrapped the creation limits as one paragraph. Event comments retain their measured field definitions and zero-value coverage.

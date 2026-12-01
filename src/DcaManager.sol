@@ -763,7 +763,6 @@ contract DcaManager is IDcaManager, BitChillOwnable, ReentrancyGuardTransient {
         routeIndex = dcaSchedule.routeIndex;
         dcaSchedule.tokenBalance = newTokenBalance;
         emit DcaManager__TokenBalanceUpdated(token, scheduleId, newTokenBalance);
-        // Keep the requested principal debit regardless of the handler's measured payout.
         handler = _handler(token, routeIndex);
         handler.withdrawToken(msg.sender, withdrawalAmount);
     }
