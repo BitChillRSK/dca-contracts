@@ -185,3 +185,10 @@ Removed the repeated implementation comment instead of replacing it. Removed eve
 - Restored the owner oracle caveat. The 95% minimum uses the configured feed's implied output. An oracle change can move the floor in one transaction without a price comparison.
 - Clarified that top-ups check the amount at the current rate and that the lending quote enforces no rate ordering.
 - Rebuilt the final source and `main` (`8cf01e68`) under both profiles. All 84 ABI and 40 stripped bytecode comparisons matched. Each profile confirmed the interface details in 25 compiled method descriptions, including the oracle caveat on all four Dex leaves.
+
+### Hidden interface `@dev` scan
+
+All six local `@dev` blocks removed above predate the Kann pin `a229ea3b` (added between 2026-08-28 and 2026-11-02), and each hid an interface `@dev` that existed at the pin.
+A scan of compiled devdoc for every deployable contract against every first-party interface found three more: `OperationsAdmin.assignHandler` (hiding the owner's pre-assignment verification steps), `OperationsAdmin.setDepositsPaused`, and `setPurchasePathAllowed` on the four Dex leaves.
+Their local notes are now `//` comments in the function bodies. `OperationsAdmin.registerRoute` keeps its local `@dev`; its interface function has none.
+After the change, no deployable contract's method devdoc differs from the interface `@dev` it inherits. `AGENTS.md` **Contract header NatSpec** now states the rule.

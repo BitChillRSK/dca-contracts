@@ -70,11 +70,7 @@ contract OperationsAdmin is IOperationsAdmin, BitChillOwnable {
         emit OperationsAdmin__RouteRegistered(routeIndex, lends);
     }
 
-    /**
-     * @inheritdoc IOperationsAdmin
-     * @dev Recovery from a mistaken assignment uses a new route because this registry cannot prove a
-     *      handler is empty.
-     */
+    /// @inheritdoc IOperationsAdmin
     function assignHandler(address token, uint256 routeIndex, address handler) external onlyOwner {
         uint32 route = routeIndex.toUint32();
         if (handler.code.length == 0) revert OperationsAdmin__EoaCannotBeHandler(handler);
@@ -82,6 +78,8 @@ contract OperationsAdmin is IOperationsAdmin, BitChillOwnable {
         if (routeClass == RouteClass.Unregistered) {
             revert OperationsAdmin__RouteNotRegistered(routeIndex);
         }
+        // Recovery from a mistaken assignment uses a new route because this registry cannot prove a
+        // handler is empty.
         if (s_tokenRoute[token][route].handler != address(0)) {
             revert OperationsAdmin__HandlerAlreadyAssigned(token, routeIndex);
         }
@@ -110,12 +108,10 @@ contract OperationsAdmin is IOperationsAdmin, BitChillOwnable {
         emit OperationsAdmin__HandlerAssigned(token, route, handler);
     }
 
-    /**
-     * @inheritdoc IOperationsAdmin
-     * @dev The flag lives here rather than on the handler so governance can stop deposits without a
-     *      handler that must be trusted to unpause itself.
-     */
+    /// @inheritdoc IOperationsAdmin
     function setDepositsPaused(address token, uint256 routeIndex, bool paused) external onlyOwner {
+        // The flag lives here rather than on the handler so governance can stop deposits without a
+        // handler that must be trusted to unpause itself.
         uint32 route = routeIndex.toUint32();
         TokenRoute storage tokenRoute = s_tokenRoute[token][route];
         if (tokenRoute.handler == address(0)) {

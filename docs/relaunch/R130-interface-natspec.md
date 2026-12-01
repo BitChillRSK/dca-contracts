@@ -27,6 +27,7 @@ The findings table is [R130-INTERFACE-FINDINGS.md](./R130-INTERFACE-FINDINGS.md)
 - [x] Preserve accurate descriptions of the audit fixes.
 - [x] Apply the owner-requested review cleanup: remove repeated availability and payout text, omit numeric rounding examples, and remove the redundant implementation comment.
 - [x] Apply the follow-up audit of PR 207: clarify payouts, window restrictions, the schedule cap, and event fields. Verify that compiled contracts inherit caller-facing NatSpec.
+- [x] Remove every remaining local `@dev` that hides an interface `@dev` under `@inheritdoc`, and state the rule in `AGENTS.md`.
 - [x] Keep NatSpec on interfaces, generic shared descriptions, current facts, and the delimiter rule.
 - [x] Prove runtime and creation bytecode identity against the base under both compiler profiles.
 
@@ -46,6 +47,8 @@ The findings table is [R130-INTERFACE-FINDINGS.md](./R130-INTERFACE-FINDINGS.md)
 - `src/interfaces/ITokenHandler.sol`
 - `src/DcaManager.sol` — remove the inaccurate withdrawal comment and local `@dev` blocks that replace interface details.
 - `src/TokenHandler.sol` — inherit deposit details and retain the arithmetic check explanation beside the subtraction.
+- `src/OperationsAdmin.sol`, `src/PurchaseUniswap.sol` — move the local `@dev` notes on `assignHandler`, `setDepositsPaused`, and `setPurchasePathAllowed` into `//` comments so the interface `@dev` reaches compiled output.
+- `AGENTS.md` — **Contract header NatSpec**: a local tag under `@inheritdoc` replaces the inherited one.
 - Review only: `src/interfaces/IStablecoinSource.sol`, `src/layerbank/ILayerBankHandler.sol`
 - This spec, `docs/relaunch/R130-INTERFACE-FINDINGS.md`, `docs/relaunch/IMPLEMENTATION_ORDER.md`, `docs/relaunch/README.md`
 
