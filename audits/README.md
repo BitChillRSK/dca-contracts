@@ -110,8 +110,8 @@ issue numbers. They map to the report as follows:
 | I-30 | #25 |
 
 The report leaves out #9, #13, #26 and one item of #18, which were documented in the repository before
-the review, and does not count one other item of #18. Their reporters closed #2 as invalid and #15 as a
-duplicate of #14. BitChill's responses treat #8 as not an issue and #11 as a duplicate of #4.
+the review, and does not count one other item of #18. #2 was closed as invalid and #15 as a duplicate
+of #14. BitChill's responses treat #8 as not an issue and #11 as a duplicate of #4.
 
 ## Static analysis
 
