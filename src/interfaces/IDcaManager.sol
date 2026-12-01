@@ -469,7 +469,11 @@ interface IDcaManager {
                                 GETTERS
     //////////////////////////////////////////////////////////////*/
 
-    /// @notice The OperationsAdmin this manager is permanently pinned to.
+    /**
+     * @notice The OperationsAdmin this manager is permanently pinned to.
+     * @dev There is no setter: swapping this address would redirect every live schedule and bypass
+     *      add-only route assignment.
+     */
     function i_operationsAdmin() external view returns (IOperationsAdmin);
 
     /**

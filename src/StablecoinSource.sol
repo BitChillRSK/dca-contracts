@@ -23,9 +23,7 @@ abstract contract StablecoinSource is IStablecoinSource {
                                CONSTRUCTOR
     //////////////////////////////////////////////////////////////*/
 
-    /**
-     * @param stablecoin The stablecoin this handler holds or lends out.
-     */
+    /// @param stablecoin The stablecoin this handler holds or lends out.
     constructor(address stablecoin) {
         if (stablecoin == address(0)) revert StablecoinSource__ZeroStablecoin();
         i_stablecoin = IERC20(stablecoin);

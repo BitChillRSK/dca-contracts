@@ -8,8 +8,7 @@ import {PurchaseMoc} from "../PurchaseMoc.sol";
  * @title LayerBankDocHandlerMoc
  * @author BitChill team: Antonio Rodríguez-Ynyesto
  * @custom:security-contact security@bitchill.app
- * @notice LayerBank-lent DOC + MoC: deposits supply DOC and credit aToken shares; buys redeem DOC for
- *         rBTC at Money on Chain.
+ * @notice LayerBank-lent DOC + MoC: deposits supply DOC for aToken shares; buys redeem DOC for rBTC at Money on Chain.
  * @dev Constructor-only leaf. Only its immutable DcaManager moves principal, buys, or withdraws rBTC;
  *      the owner controls fee settings and collection. It has no pause or owner rescue path. MoC
  *      redeems at its protocol price, so this route has no pool-slippage floor. Holds a standing max

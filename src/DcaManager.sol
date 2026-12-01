@@ -14,8 +14,7 @@ import {IPurchaseRbtc} from "./interfaces/IPurchaseRbtc.sol";
  * @title DcaManager
  * @author BitChill team: Antonio Rodríguez-Ynyesto
  * @custom:security-contact security@bitchill.app
- * @notice Stores every DCA schedule and routes user and swapper calls to the handler that holds the
- *         funds they name.
+ * @notice Schedule ledger that routes user and swapper calls to the handler holding the funds they name.
  * @dev Every external schedule mutator, purchases included, is non-reentrant. A swapper can open a
  *      self-expiring five-block window that blocks only user mutations capable of invalidating a batch
  *      refreshed after activation. Governance can pause new deposits per route, not purchases or exits.
@@ -35,10 +34,7 @@ contract DcaManager is IDcaManager, BitChillOwnable, ReentrancyGuardTransient {
      */
     uint256 public constant PROTECTED_PURCHASE_WINDOW_BLOCKS = 5;
 
-    /**
-     * @dev Constructor-pinned registry. There is no setter: swapping this address
-     *      would redirect every live schedule and bypass add-only route assignment.
-     */
+    /// @inheritdoc IDcaManager
     IOperationsAdmin public immutable override i_operationsAdmin;
 
     /**

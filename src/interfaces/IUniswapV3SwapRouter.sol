@@ -4,8 +4,7 @@ pragma solidity 0.8.36;
 /**
  * @title IUniswapV3SwapRouter
  * @author BitChill team: Antonio Rodríguez-Ynyesto
- * @notice Minimal first-party surface of Uniswap's SwapRouter02, covering only the entry point
- *         BitChill's Dex purchase route calls.
+ * @notice Minimal first-party view of Uniswap's SwapRouter02: only the entry point the Dex purchase route calls.
  * @dev Third-party ABI. `@uniswap/swap-router-contracts`'s `ISwapRouter02` / `IV3SwapRouter` are
  *      `GPL-2.0-or-later`; `PurchaseUniswap` only ever calls `exactInput`, so this file declares
  *      that one function under BitChill's own license instead of importing the GPL interface into

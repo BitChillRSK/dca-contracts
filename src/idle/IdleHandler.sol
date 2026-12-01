@@ -6,8 +6,7 @@ import {TokenHandler} from "../TokenHandler.sol";
 /**
  * @title IdleHandler
  * @author BitChill team: Antonio Rodríguez-Ynyesto
- * @notice Base for the handlers that hold their stablecoin instead of lending it; each leaf adds a
- *         purchase route.
+ * @notice Base for the handlers that hold their stablecoin instead of lending it; each leaf adds a purchase route.
  * @dev Deposits stay on this contract as the stablecoin itself. There is no per-user handler ledger:
  *      schedule `tokenBalance` in DcaManager is the liability, and handler cash is the pooled cover.
  *      Withdrawals and batch funding take the amounts DcaManager supplies; an overstatement against

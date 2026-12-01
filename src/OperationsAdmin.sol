@@ -14,8 +14,7 @@ import {SafeCast} from "@openzeppelin/contracts/utils/math/SafeCast.sol";
  * @title OperationsAdmin
  * @author BitChill team: Antonio Rodríguez-Ynyesto
  * @custom:security-contact security@bitchill.app
- * @notice Registry through which every route class, handler assignment, and swapper check is
- *         resolved.
+ * @notice Registry through which every route class, handler assignment, and swapper check is resolved.
  * @dev The owner registers route classes and assigns each token-route pair once; neither can be
  *      remapped, preserving exits through retired routes. Per-pair deposit pauses are reversible and
  *      block only new inflows. The owner also manages the swapper allowlist.

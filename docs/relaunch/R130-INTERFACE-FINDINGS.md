@@ -142,9 +142,9 @@ assert strip_metadata(base_object) == strip_metadata(branch_object)
 
 ### ABI and source comparison
 
-Passed: all 42 first-party artifact ABIs are identical under each profile: 84 successful ABI comparisons.
-Tokenization that preserves string literals and excludes comments finds identical executable tokens in all eight edited interfaces and `DcaManager.sol`.
-Only comments changed. No third-party ABI, function, event, error, argument, indexed field, or declaration order changed.
+Compared all 42 first-party artifact ABIs against `main` under each profile. 82 of 84 ABI comparisons match exactly. The other two, `OperationsAdmin` under each profile, differ only in the owner-approved output names `handler` (`getHandler`) and `paused` (`areDepositsPaused`).
+Tokenization that preserves string literals and excludes comments finds identical executable tokens in every changed Solidity file, except those two named returns.
+No third-party ABI, selector, type, event, error, indexed field, or declaration order changed.
 
 ### Formatting and reference checks
 
@@ -193,17 +193,19 @@ A scan of compiled devdoc for every deployable contract against every first-part
 The `setDepositsPaused` design note and the `setPurchasePathAllowed` gas note are implementation-only, so they are `//` comments in the function bodies.
 The `registerRoute` and `assignHandler` recovery notes are caller-facing, so they moved to `IOperationsAdmin`, and both implementations carry a plain `@inheritdoc`.
 `OperationsAdmin.getHandler` and `areDepositsPaused` now name their returns (`handler`, `paused`) as the interface does, so the inherited `@return` compiles under its name instead of `_0`.
-After the change, all 197 method descriptions the ten deployable contracts inherit from first-party interfaces match the interface in every tag (notice, dev, params, returns), under both profiles, with no exceptions.
+After the change, the check enumerates each deployable contract's ABI, so a function the implementation leaves undocumented is covered too. Under both profiles, 197 of the 198 functions an interface documents carry the interface's NatSpec in every tag (notice, dev, params, returns). The 198th is `DcaManager.i_operationsAdmin()`, a public immutable: it now uses `@inheritdoc` and receives the interface `@notice`, but the compiler emits no `@dev` for a public state variable, local or inherited. Its no-setter rationale therefore lives on `IDcaManager`, and `DcaManager`'s header states that the registry is fixed at deploy.
 `AGENTS.md` **Contract header NatSpec** now states the rule per tag type: an implementation of an interface function carries a plain `@inheritdoc` and names its returns as the interface does.
 
 ### Contract header pass
 
-Checked all 35 first-party contract and interface headers against `AGENTS.md` **Contract header NatSpec**: each has `@title`, `@author`, and one `@notice`, uses the delimiter rule, and names no R-id. Interface and implementation `@notice` lines differ. No shared file names a token, lending protocol, or swap venue.
+Checked all 35 first-party contract and interface headers against `AGENTS.md` **Contract header NatSpec**: each has `@title`, `@author`, and a one-line `@notice`, uses the delimiter rule, and names no R-id. Interface and implementation `@notice` lines differ. No shared file names a token, lending protocol, or swap venue.
 
 - Sibling leaves state the same facts the same way. All eight leaves now say `It has no pause or owner rescue path`, which only `IdleDocHandlerMoc` said before. `IdleDocHandlerMoc` now also states the MoC no-pool-slippage-floor fact its three MoC siblings carried.
 - `SovrynHandler`, `SovrynDocHandlerMoc`, and `SovrynHandlerDex` are labeled test-only and excluded from production deployment, matching the Tropykus files and `README.md`.
 - `DcaManager`'s `@dev` now covers its irreversible and owner-controlled surface: the fixed OperationsAdmin and the three owner settings, none of which moves user funds.
 - `LendingHandler`'s `@notice` is a one-line label; the hook contract moved to its `@dev`. `PurchaseRbtc`'s `@notice` no longer repeats `IPurchaseRbtc`'s.
 - `LendingHandler._exchangeRate` no longer names Compound: shared lending files state the generic rule.
+- Five `@notice` labels that wrapped onto a second line now fit on one: `DcaManager`, `OperationsAdmin`, `IdleHandler`, `IUniswapV3SwapRouter`, and `LayerBankDocHandlerMoc`.
+- Two one-line comments in `/** */` now use `///`: `PurchaseRbtc._creditFee` and the `StablecoinSource` constructor. No first-party `src` file has another.
 
-Comments only: ABIs and stripped bytecode match under both profiles.
+Comments only: ABIs and stripped bytecode match the preceding head under both profiles.

@@ -85,6 +85,6 @@ The findings table is [R130-INTERFACE-FINDINGS.md](./R130-INTERFACE-FINDINGS.md)
 
 ## Validation results
 
-Both source builds passed. All 40 stripped bytecode comparisons and 84 ABI comparisons passed.
+Both source builds passed. All 40 stripped bytecode comparisons passed. 82 of 84 ABI comparisons match exactly. The other two, `OperationsAdmin` under each profile, differ only in the owner-approved output names `handler` (`getHandler`) and `paused` (`areDepositsPaused`).
 Executable Solidity tokens remain identical. Formatting, delimiters, and removed-name checks passed.
 Per-contract hashes and commands are in [the findings report](./R130-INTERFACE-FINDINGS.md#validation).
