@@ -61,7 +61,7 @@ The findings table is [R130-INTERFACE-FINDINGS.md](./R130-INTERFACE-FINDINGS.md)
 - `forge build src` under the default profile, before and after the comment edits. A full baseline `forge build` also passed.
 - `FOUNDRY_PROFILE=deploy forge build src` before and after the comment edits. Explicit `src` targeting excludes test helpers as well as tests.
 - Compare metadata-stripped runtime and creation bytecode for every concrete first-party contract, including legacy leaves, under each profile.
-- Compare ABI JSON for all first-party artifacts; verify non-comment Solidity tokens remain identical.
+- Compare ABI JSON for all first-party artifacts; verify non-comment Solidity tokens remain identical except the recorded parameter and return names.
 - Run formatting and whitespace checks. No test lanes or forks apply to comment-only changes.
 
 ## Success criteria
@@ -89,5 +89,5 @@ The findings table is [R130-INTERFACE-FINDINGS.md](./R130-INTERFACE-FINDINGS.md)
 ## Validation results
 
 Both source builds passed. All 40 stripped bytecode comparisons passed. 54 of 84 ABI comparisons match exactly. The other 30, fifteen artifacts under each profile, differ only in parameter names: `OperationsAdmin` names the outputs of `getHandler` (`handler`) and `areDepositsPaused` (`paused`), and `TokenHandler` and the handlers built on it name the `depositToken` and `withdrawToken` amount input `amount`, all matching their interfaces (owner-approved).
-Executable Solidity tokens remain identical. Formatting, delimiters, and removed-name checks passed.
+Executable Solidity tokens remain identical except the recorded parameter and return names. Formatting, delimiters, and removed-name checks passed.
 Per-contract hashes and commands are in [the findings report](./R130-INTERFACE-FINDINGS.md#validation).

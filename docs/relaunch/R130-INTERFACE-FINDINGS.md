@@ -80,7 +80,7 @@ No requested interface refers to `WithdrawalAmountAdjusted`, the removed safety 
 ## ABI findings and consumer impact
 
 No error, event, function, argument, indexed field, or declaration is removed, added, or reordered.
-Source changes are comments, except owner-approved parameter and return names that now match their interfaces. `OperationsAdmin`'s ABI JSON names the outputs of `getHandler` and `areDepositsPaused` (`handler`, `paused`), and `TokenHandler` and the fourteen handler artifacts built on it name the `depositToken` and `withdrawToken` amount input `amount`; selectors, types, encoding, and stripped bytecode are unchanged. No consumer issue is required under `AGENTS.md` **Consumer follow-up**.
+Source changes are comments, except owner-approved parameter and return names that now match their interfaces. `OperationsAdmin`'s ABI JSON names the outputs of `getHandler` and `areDepositsPaused` (`handler`, `paused`), and `TokenHandler` and the thirteen handler artifacts built on it name the `depositToken` and `withdrawToken` amount input `amount`; selectors, types, encoding, and stripped bytecode are unchanged. No consumer issue is required under `AGENTS.md` **Consumer follow-up**.
 The review does not modify any third-party ABI.
 
 ## Review evidence
