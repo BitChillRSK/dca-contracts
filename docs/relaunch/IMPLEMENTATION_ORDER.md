@@ -185,6 +185,7 @@ Ask = product questions for that PR only. `Start with R2` means PR 3.
 | R121 | after R120 (merged); Kann audit follow-ups | **decided 2026-11-20:** `updatePurchaseAmount` drops the balance bound (Kann #1); swapper setters reject no-op writes and `address(0)` (Kann #10); `AUDIT_GUIDE.md` and runbook lines for Kann #3–#6 |
 | R127 | after R126 (#203), before relaunch deploy | none (owner-approved `set…` functions and `…Set` events; [spec](./R127-setter-names.md)) |
 | R128 | after R127 (#204), before relaunch deploy | none (test and documentation follow-up: LayerBank rounding example and the permanent period floor; [spec](./R128-lending-rounding-and-period-tests.md)) |
+| R129 | after R128 (merged), before relaunch deploy | decided 2026-12-01: stop purchases on a pair with a confirmed issuer shortfall (Kann fix review: revoke a compromised swapper in its own Safe transaction, two NatSpec corrections, two guide and runbook notes; [spec](./R129-kann-fix-review.md)) |
 
 ### PR 1 - R23 toolchain and dependency baseline
 

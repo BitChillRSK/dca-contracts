@@ -25,7 +25,8 @@ Human operator only. Agents must not `--broadcast`.
 6. Complete the R117 release gates in [the disposition register](./PASHOV_TRIAGE_DECISIONS.md#review-evidence-and-assigned-release-work).
    The release owner records completion at the frozen revision:
    - Complete all five dedicated consumer issues linked in [R117](./R117-pashov-mitigations.md#consumer-follow-up-status).
-   - Implement the confirmed positive MoC quote policy for DOC and verify the bot controls assigned to swapper-bot#23.
+   - Implement the confirmed positive MoC quote policy for DOC and verify the bot controls the register
+     assigns to the bot.
    - Verify the configured oracle implementation, bounded validity period, and positive-price rules.
      Record the wrapper, the underlying feed it reads and that feed's `getValidPricePeriodInBlocks()`.
      Verify the deployed MoC conversion, fee branches, and oracle assumptions used by DOC quotes.
@@ -174,12 +175,17 @@ unreachable until the Safe, in this order:
 
 ## Compromised swapper
 
-Revoke the swapper key **before** revoking any path. A still-allowlisted compromised key can
-front-run each `setPurchasePathAllowed(..., false)` by re-activating that path. The order is:
+Revoke the swapper key in a Safe transaction of its own, before any path call. A still-allowlisted
+compromised key can front-run a path call and make it revert: re-activating a path makes
+`setPurchasePathAllowed(..., false)` on it revert, and activating the preferred path first makes
+`setPurchasePath` to it revert as unchanged. A `revokeSwapper` batched with either call reverts with
+it. The order is:
 
-1. `operationsAdmin.revokeSwapper(key)`.
+1. `operationsAdmin.revokeSwapper(key)`, alone. Confirm `operationsAdmin.isSwapper(key)` returns
+   false before continuing.
 2. If the active path on a Dex handler is not the preferred one, the handler owner or a remaining
-   swapper calls `setPurchasePath` with the preferred allowlisted path.
+   swapper calls `setPurchasePath` with the preferred allowlisted path. Read the active path after
+   step 1.
 3. The handler owner revokes obsolete paths with `setPurchasePathAllowed(..., false)`.
 
 Revoking the swapper does not by itself change which path a handler uses. The worst case while the
@@ -193,8 +199,17 @@ If the issuer of a stablecoin blocks a handler or removes its balance (see **Ext
 
 1. `operationsAdmin.setDepositsPaused(token, routeIndex, true)` on the affected pair, so new deposits
    do not pay for the shortfall. Deposits made before the pause remain exposed.
-2. Keep deposits paused until the handler again holds the principal of every schedule on the pair.
-3. If the handler cannot be made whole, leave the pair paused. New deposits go to a new route
+2. Once the shortfall is confirmed, stop the bot's purchases on the pair. A purchase spends the
+   remaining cash at the schedule's full amount, so it moves the loss onto the schedules bought or
+   withdrawn later, as a withdrawal does. Stopping purchases adds no restriction on withdrawals and
+   does not change how they share the loss; a withdrawal can still fail once the cash runs out or
+   while the issuer blocks the handler's transfers. The bot has no per-pair exclusion yet; until it
+   does, disable the job that runs every pair and run each unaffected pair with `TARGET_HANDLER`, one
+   job at a time. Jobs that share the swapper wallet must not overlap, or they can pick the same
+   nonce.
+3. Keep deposits paused and purchases stopped until the handler again holds the principal of every
+   schedule on the pair and any issuer block on the handler is lifted.
+4. If the handler cannot be made whole, leave the pair paused. New deposits go to a new route
    (**Adding a handler after cutover**).
 
 ## Fee collector rotation

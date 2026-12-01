@@ -8,7 +8,7 @@ import {ICoinPairPrice} from "./ICoinPairPrice.sol";
 /**
  * @title IPurchaseUniswap
  * @author BitChill team: Antonio Rodríguez-Ynyesto
- * @notice Uniswap V3 purchase configuration: encoded path, slippage band, and MoC BTC/USD oracle.
+ * @notice Uniswap V3 purchase configuration: encoded path, oracle floor, and MoC BTC/USD oracle.
  * @dev Min-out assumes the handler's stablecoin is worth one USD and uses the MoC BTC/USD oracle;
  *      no stablecoin/USD feed enforces that peg. Governance owns this deployment precondition. The
  *      stablecoin must implement `decimals()` and report at most 18, or construction reverts. A
