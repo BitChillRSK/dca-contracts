@@ -60,7 +60,7 @@ interface ILendingHandler is ITokenHandler {
     error LendingHandler__UnderlyingMismatch();
     /// @notice The lending protocol accepted a deposit call but this handler gained no shares.
     error LendingHandler__LendingProtocolDepositFailed();
-    /// @notice A redemption burned `sharesRedeemed` receipt shares but received no stablecoin.
+    /// @notice The handler's receipt-share balance fell by `sharesRedeemed` and it received no stablecoin.
     error LendingHandler__ZeroStablecoinReceived(uint256 sharesRedeemed);
     /**
      * @notice A batch row's buyer holds no shares worth any stablecoin.

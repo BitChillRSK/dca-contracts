@@ -136,9 +136,9 @@ the compiled devdoc and the explorer. The same holds for `@notice`, and per type
 `@return`: one local `@param` drops every inherited `@param`, not just its own. An implementation of
 an interface function therefore carries a plain `/// @inheritdoc`. A caller-facing fact goes on the
 interface; an implementation-only fact is a `//` comment beside the code it explains. Name parameters
-and return values as the interface does: inherited `@param` and `@return` entries keep the interface's
-names, so a renamed parameter is published under a name its ABI does not use, and an unnamed return
-compiles under `_0`.
+and return values as the interface does: an inherited `@param` keeps the interface's name, so a renamed
+parameter is published under a name its ABI does not use; an inherited `@return` takes the
+implementation's name, or `_0` when the return is unnamed.
 
 **A deployed contract must be readable on its own.** Anyone auditing this protocol lands on the verified
 concrete contract. Every contract that is actually deployed — `DcaManager`, `OperationsAdmin`, and the
