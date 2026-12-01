@@ -33,7 +33,9 @@ The findings table is [R130-INTERFACE-FINDINGS.md](./R130-INTERFACE-FINDINGS.md)
 
 ## Out of scope
 
-- ABI changes, dead-declaration removal, behavior changes, implementation refactors, third-party ABIs, consumer code, broadcasts, and merges.
+- ABI changes, dead-declaration removal, behavior changes, implementation refactors, third-party ABI declarations, consumer code, broadcasts, and merges.
+- Exception (owner-approved): implementation parameter and return names that differ from their interface are renamed to match. This changes ABI JSON names only; selectors, types, encoding, and stripped bytecode stay identical.
+- `IUniswapV3SwapRouter` keeps its third-party ABI unchanged. `AGENTS.md` formats it as first-party code, so its header follows the first-party header rules.
 
 ## Files likely touched
 
@@ -48,8 +50,9 @@ The findings table is [R130-INTERFACE-FINDINGS.md](./R130-INTERFACE-FINDINGS.md)
 - `src/DcaManager.sol` — remove the inaccurate withdrawal comment and local `@dev` blocks that replace interface details.
 - `src/TokenHandler.sol` — inherit deposit details and retain the arithmetic check explanation beside the subtraction.
 - `src/OperationsAdmin.sol`, `src/PurchaseUniswap.sol` — remove local `@dev` blocks under `@inheritdoc`: caller-facing recovery notes move to `IOperationsAdmin`, implementation-only notes become `//` comments. Name the `getHandler` and `areDepositsPaused` returns as the interface does (owner-approved).
+- `src/TokenHandler.sol` — name the `depositToken` and `withdrawToken` amount input `amount`, as `ITokenHandler` does (owner-approved).
 - `AGENTS.md` — **Contract header NatSpec**: a local tag under `@inheritdoc` replaces the inherited ones of its type.
-- Contract headers of `DcaManager`, `LendingHandler`, `PurchaseRbtc`, the eight handler leaves, and `SovrynHandler` — align them with `AGENTS.md` **Contract header NatSpec** (findings: **Contract header pass**).
+- Contract headers of `DcaManager`, `OperationsAdmin`, `LendingHandler`, `PurchaseRbtc`, `IdleHandler`, `StablecoinSource`, `IUniswapV3SwapRouter`, the eight handler leaves, and `SovrynHandler` — align them with `AGENTS.md` **Contract header NatSpec** (findings: **Contract header pass**).
 - Review only: `src/interfaces/IStablecoinSource.sol`, `src/layerbank/ILayerBankHandler.sol`
 - This spec, `docs/relaunch/R130-INTERFACE-FINDINGS.md`, `docs/relaunch/IMPLEMENTATION_ORDER.md`, `docs/relaunch/README.md`
 
@@ -78,13 +81,13 @@ The findings table is [R130-INTERFACE-FINDINGS.md](./R130-INTERFACE-FINDINGS.md)
 
 ## ABI / deploy / cutover impact
 
-- ABI: selectors, types, encoding, errors, events, and indexed fields remain identical. `OperationsAdmin`'s ABI JSON now names two outputs (`getHandler` → `handler`, `areDepositsPaused` → `paused`), matching `IOperationsAdmin`.
+- ABI: selectors, types, encoding, errors, events, and indexed fields remain identical. `OperationsAdmin` names the outputs of `getHandler` (`handler`) and `areDepositsPaused` (`paused`), and `TokenHandler` and the handlers built on it name the `depositToken` and `withdrawToken` amount input `amount`, all matching their interfaces (owner-approved).
 - Scripts: none.
 - Cutover: none. `AGENTS.md` excludes NatSpec from consumer follow-up issues.
 - If a declaration change becomes necessary, list consumer impact and obtain owner approval before changing it.
 
 ## Validation results
 
-Both source builds passed. All 40 stripped bytecode comparisons passed. 82 of 84 ABI comparisons match exactly. The other two, `OperationsAdmin` under each profile, differ only in the owner-approved output names `handler` (`getHandler`) and `paused` (`areDepositsPaused`).
+Both source builds passed. All 40 stripped bytecode comparisons passed. 54 of 84 ABI comparisons match exactly. The other 30, fifteen artifacts under each profile, differ only in parameter names: `OperationsAdmin` names the outputs of `getHandler` (`handler`) and `areDepositsPaused` (`paused`), and `TokenHandler` and the handlers built on it name the `depositToken` and `withdrawToken` amount input `amount`, all matching their interfaces (owner-approved).
 Executable Solidity tokens remain identical. Formatting, delimiters, and removed-name checks passed.
 Per-contract hashes and commands are in [the findings report](./R130-INTERFACE-FINDINGS.md#validation).

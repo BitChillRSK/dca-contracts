@@ -199,9 +199,9 @@ interface IDcaManager {
     error DcaManager__EmptyHandlerBatches();
     /// @notice A withdraw-all call was given empty token/route arrays.
     error DcaManager__EmptyWithdrawalArrays();
-    /// @notice The user already has the maximum number of schedules for this token.
+    /// @notice The caller's schedule count for this token is at or above the per-token cap.
     error DcaManager__MaxSchedulesPerTokenReached(address token);
-    /// @notice Interest was requested on a route that is not registered as lending.
+    /// @notice The route is not registered as lending.
     error DcaManager__TokenIsNotLent(address token);
     /// @notice Caller is not on the OperationsAdmin swapper allowlist.
     error DcaManager__UnauthorizedSwapper(address sender);
@@ -228,7 +228,7 @@ interface IDcaManager {
     error DcaManager__TopUpExceedsAccruedInterest(
         address token, uint256 routeIndex, uint256 amount, uint256 accruedInterest
     );
-    /// @notice The requested top-up would not raise the schedule's balance past another whole purchase.
+    /// @notice The requested top-up would not raise the schedule's balance enough to fund another purchase.
     error DcaManager__TopUpDoesNotFundAnotherPurchase(address token, uint64 scheduleId, uint256 amount);
 
     /*//////////////////////////////////////////////////////////////
@@ -317,8 +317,8 @@ interface IDcaManager {
      * @param scheduleIdIndex The id's current index in the caller's list returned by getDcaSchedules;
      *        a mismatch reverts.
      * @dev Clears the schedule and swap-pops its id out of the owner's list for that stablecoin, so the
-     *      id is retired. The refund follows `ITokenHandler.withdrawToken` payout rules. Accumulated
-     *      rBTC and lending interest remain claimable by route after deletion.
+     *      id is retired. The refund follows `ITokenHandler.withdrawToken` payout rules. Deletion makes no
+     *      separate interest claim; accumulated rBTC and any remaining interest stay claimable by route.
      *      Blocked during a protected purchase window.
      */
     function deleteDcaSchedule(address token, uint64 scheduleId, uint256 scheduleIdIndex) external;

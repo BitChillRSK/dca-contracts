@@ -142,8 +142,8 @@ assert strip_metadata(base_object) == strip_metadata(branch_object)
 
 ### ABI and source comparison
 
-Compared all 42 first-party artifact ABIs against `main` under each profile. 82 of 84 ABI comparisons match exactly. The other two, `OperationsAdmin` under each profile, differ only in the owner-approved output names `handler` (`getHandler`) and `paused` (`areDepositsPaused`).
-Tokenization that preserves string literals and excludes comments finds identical executable tokens in every changed Solidity file, except those two named returns.
+Compared all 42 first-party artifact ABIs against `main` under each profile. 54 of 84 ABI comparisons match exactly. The other 30, fifteen artifacts under each profile, differ only in parameter names: `OperationsAdmin` names the outputs of `getHandler` (`handler`) and `areDepositsPaused` (`paused`), and `TokenHandler` and the handlers built on it name the `depositToken` and `withdrawToken` amount input `amount`, all matching their interfaces (owner-approved).
+Tokenization that preserves string literals and excludes comments finds identical executable tokens in every changed Solidity file, except those renamed parameters and returns.
 No third-party ABI, selector, type, event, error, indexed field, or declaration order changed.
 
 ### Formatting and reference checks
@@ -209,3 +209,12 @@ Checked all 35 first-party contract and interface headers against `AGENTS.md` **
 - Two one-line comments in `/** */` now use `///`: `PurchaseRbtc._creditFee` and the `StablecoinSource` constructor. No first-party `src` file has another.
 
 Comments only: ABIs and stripped bytecode match the preceding head under both profiles.
+
+### Boundary and naming follow-up
+
+- `deleteDcaSchedule` no longer says interest stays claimable: the principal refund debits rounded-up shares and can consume some or all of it. Deletion makes no separate interest claim; accumulated rBTC and any remaining interest stay claimable by route.
+- `MaxSchedulesPerTokenReached` fires at or above the cap; `TopUpDoesNotFundAnotherPurchase` allows a top-up that lands exactly on the next purchase boundary; `TokenIsNotLent` names the route check that interest, top-up, share-withdrawal, and quote calls share; `ZeroStablecoinReceived` names the burned shares.
+- `TokenHandler` named the `depositToken` and `withdrawToken` amount input `depositAmount` and `withdrawalAmount`, so all eight leaves published the inherited `@param amount` under a name their ABI did not use. The implementation now uses `amount`. After the change, all 238 interface-matched function ABIs use the interface's parameter and return names.
+- `AGENTS.md` **Contract header NatSpec** now requires implementations to name parameters and return values as the interface does.
+
+Stripped bytecode matches the preceding head under both profiles; ABIs differ only in the renamed `depositToken` and `withdrawToken` inputs.

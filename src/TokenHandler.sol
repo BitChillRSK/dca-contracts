@@ -34,18 +34,18 @@ abstract contract TokenHandler is ITokenHandler, ERC165, DcaManagerAccessControl
     //////////////////////////////////////////////////////////////*/
 
     /// @inheritdoc ITokenHandler
-    function depositToken(address user, uint256 depositAmount) external override onlyDcaManager {
-        _depositToken(user, depositAmount);
+    function depositToken(address user, uint256 amount) external override onlyDcaManager {
+        _depositToken(user, amount);
     }
 
     /// @inheritdoc ITokenHandler
-    function withdrawToken(address user, uint256 withdrawalAmount)
+    function withdrawToken(address user, uint256 amount)
         external
         override
         onlyDcaManager
         returns (uint256 withdrawnAmount)
     {
-        return _withdrawToken(user, withdrawalAmount);
+        return _withdrawToken(user, amount);
     }
 
     /*//////////////////////////////////////////////////////////////
