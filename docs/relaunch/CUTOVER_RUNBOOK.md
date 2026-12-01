@@ -25,7 +25,8 @@ Human operator only. Agents must not `--broadcast`.
 6. Complete the R117 release gates in [the disposition register](./PASHOV_TRIAGE_DECISIONS.md#review-evidence-and-assigned-release-work).
    The release owner records completion at the frozen revision:
    - Complete all five dedicated consumer issues linked in [R117](./R117-pashov-mitigations.md#consumer-follow-up-status).
-   - Implement the confirmed positive MoC quote policy for DOC and verify the bot controls assigned to swapper-bot#23.
+   - Implement the confirmed positive MoC quote policy for DOC and verify the bot controls the register
+     assigns to the bot.
    - Verify the configured oracle implementation, bounded validity period, and positive-price rules.
      Record the wrapper, the underlying feed it reads and that feed's `getValidPricePeriodInBlocks()`.
      Verify the deployed MoC conversion, fee branches, and oracle assumptions used by DOC quotes.
