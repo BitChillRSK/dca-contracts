@@ -129,8 +129,10 @@ interface IPurchaseUniswap {
     /**
      * @notice Set the MoC BTC/USD oracle used to calculate the swap floor.
      * @param newOracle New oracle. Cannot be zero.
-     * @dev Owner-only. The contract reads the feed at swap time. Reverts with
-     *      `PurchaseUniswap__OracleUnchanged` if it is already the oracle.
+     * @dev Owner-only. The setter checks only the address. Reverts with
+     *      `PurchaseUniswap__OracleUnchanged` if it is already the oracle. The 95% minimum applies to
+     *      the output implied by the configured feed. Replacing the feed can move the floor in one
+     *      transaction without a price check against the previous feed.
      */
     function setMocOracle(address newOracle) external;
 

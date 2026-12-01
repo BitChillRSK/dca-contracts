@@ -524,7 +524,8 @@ interface IDcaManager {
      * @param routeIndex Route to query. Must fit `uint32`. Reverts if the route is not lending or
      *        the token-route pair has no assigned handler.
      * @return Accrued interest in stablecoin units.
-     * @dev Uses `ILendingHandler.quoteAccruedInterest`, which reads the market's view rate.
+     * @dev Uses `ILendingHandler.quoteAccruedInterest` at the market's view rate. `topUpFromInterest`
+     *      checks the amount at the current rate, which can differ.
      */
     function getAccruedInterest(address user, address token, uint256 routeIndex) external view returns (uint256);
 

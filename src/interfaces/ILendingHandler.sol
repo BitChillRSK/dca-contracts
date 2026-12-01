@@ -154,7 +154,7 @@ interface ILendingHandler is ITokenHandler {
      *        handler's route.
      * @return Accrued interest in stablecoin units, or zero.
      * @dev Called only by DcaManager. On a market that accrues lazily, the view rate can trail the
-     *      current rate. The market determines which rate is higher.
+     *      current rate. This function enforces no ordering between the two rates.
      */
     function quoteAccruedInterest(address user, uint256 stablecoinLockedInDcaSchedules) external view returns (uint256);
 }

@@ -179,3 +179,9 @@ Removed the repeated implementation comment instead of replacing it. Removed eve
 - Defined the fee event inputs, zero-rBTC row results, and the share balance checks. Removed repeated rate and payout details and shortened the oracle setter descriptions.
 - Changed local `@dev` blocks to plain `@inheritdoc` on five DcaManager entry points and on `TokenHandler.depositToken`. Compiler output now includes the interface details. The checked-subtraction comment in `TokenHandler` remains beside the code.
 - Rebuilt the parent (`ad32df64`) and follow-up with `forge build src` under the default and `deploy` profiles. All 84 ABI and 40 stripped bytecode comparisons matched. Each profile also confirmed 14 inherited method descriptions across DcaManager, TokenHandler, and the eight handler leaves.
+
+### Oracle and rate follow-up
+
+- Restored the owner oracle caveat. The 95% minimum uses the configured feed's implied output. An oracle change can move the floor in one transaction without a price comparison.
+- Clarified that top-ups check the amount at the current rate and that the lending quote enforces no rate ordering.
+- Rebuilt the final source and `main` (`8cf01e68`) under both profiles. All 84 ABI and 40 stripped bytecode comparisons matched. Each profile confirmed the interface details in 25 compiled method descriptions, including the oracle caveat on all four Dex leaves.
