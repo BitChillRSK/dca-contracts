@@ -1,6 +1,6 @@
 # R129 — Kann fix-review follow-ups
 
-Status: **assigned** · Assigned: yes (2026-12-01) · Optional/further-review: no
+Status: **implemented; [PR #206](https://github.com/BitChillRSK/dca-contracts/pull/206) open** · Assigned: yes (2026-12-01) · Optional/further-review: no
 
 Base: `main` at `93d1faf7`.
 

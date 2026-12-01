@@ -72,7 +72,7 @@ decided against). No further re-judgement PRs.
 
 ## Status
 
-- Assigned: [R129-kann-fix-review.md](./R129-kann-fix-review.md), on 2026-12-01, from `main` at `93d1faf7`. Kann fix-review #27 (runbook: revoke a compromised swapper in its own Safe transaction), #28 and the #22 notice. Documentation and NatSpec only. Next unassigned: none.
+- Implemented; open for review: [R129-kann-fix-review.md](./R129-kann-fix-review.md), assigned on 2026-12-01, GitHub [#206](https://github.com/BitChillRSK/dca-contracts/pull/206), from `main` at `93d1faf7`. Kann fix-review #27 (runbook: revoke a compromised swapper in its own Safe transaction), #28 and the #22 notice. Documentation and NatSpec only. Next unassigned: none.
 
 - Merged: [R128](./R128-lending-rounding-and-period-tests.md) (GitHub [#205](https://github.com/BitChillRSK/dca-contracts/pull/205)) and [R127-setter-names.md](./R127-setter-names.md) (GitHub [#204](https://github.com/BitChillRSK/dca-contracts/pull/204)). All configuration setters use `set…` functions and `…Set` events.
 
