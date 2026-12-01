@@ -1,6 +1,6 @@
 # R131 — Publish the Kann Audits report
 
-Status: **implemented** · Assigned: yes (2026-12-02) · Optional/further-review: no · Stack on: R130
+Status: **implemented; [PR #208](https://github.com/BitChillRSK/dca-contracts/pull/208) open** · Assigned: yes (2026-12-02) · Optional/further-review: no · Stack on: R130
 ([#207](https://github.com/BitChillRSK/dca-contracts/pull/207))
 
 ## Objective
