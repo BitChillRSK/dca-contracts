@@ -202,10 +202,10 @@ If the issuer of a stablecoin blocks a handler or removes its balance (see **Ext
    remaining cash at the schedule's full amount, so it moves the loss onto the schedules bought or
    withdrawn later, as a withdrawal does. Stopping purchases adds no restriction on withdrawals and
    does not change how they share the loss; a withdrawal can still fail once the cash runs out or
-   while the issuer blocks the handler's transfers. The bot has no per-pair exclusion yet
-   ([swapper-bot#33](https://github.com/BitChillRSK/swapper-bot/issues/33)); until it does, disable
-   the job that runs every pair and run each unaffected pair with `TARGET_HANDLER`, one job at a
-   time. Jobs that share the swapper wallet must not overlap, or they can pick the same nonce.
+   while the issuer blocks the handler's transfers. The bot has no per-pair exclusion yet; until it
+   does, disable the job that runs every pair and run each unaffected pair with `TARGET_HANDLER`, one
+   job at a time. Jobs that share the swapper wallet must not overlap, or they can pick the same
+   nonce.
 3. Keep deposits paused and purchases stopped until the handler again holds the principal of every
    schedule on the pair and any issuer block on the handler is lifted.
 4. If the handler cannot be made whole, leave the pair paused. New deposits go to a new route
