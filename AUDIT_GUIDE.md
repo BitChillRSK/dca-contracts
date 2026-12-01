@@ -363,13 +363,13 @@ have owner-approved dispositions in
 [R117](./docs/relaunch/R117-pashov-mitigations.md) and
 [R118](./docs/relaunch/R118-pashov-optional-hardening.md); the register lists the closure conditions
 still open. The [Pashov companion](./audits/2026-10-13-Pashov-Skills/README.md) also covers the X-Ray
-pre-audit map and the Fizz fuzzing suite in `test/fizz/`. Kann Audits reviewed `a229ea3b` and filed
-issues #1–#26 in two rounds, in a private repository. BitChill's responses are posted on the issues,
-and the fixes and documentation lines they promise are
+pre-audit map and the Fizz fuzzing suite in `test/fizz/`. Kann Audits reviewed the implementation
+files at `a229ea3b` and the fixes through `8cf01e68`. Their
+[report](./audits/manual/2026-11-23-Kann/BitChill-security-review-2026-11-23.pdf) counts 6 Low and 30
+Informational findings, each with BitChill's response; the fixes are
 [R121](./docs/relaunch/R121-kann-audit-followups.md) to
-[R125](./docs/relaunch/R125-kann-docs-and-consistency.md).
-[R126](./docs/relaunch/R126-dex-floor-cap.md) gives the Dex floor that #22 describes a fixed lower
-bound. Accepted risks are stated in this guide.
+[R129](./docs/relaunch/R129-kann-fix-review.md). The [audit index](./audits/README.md#kann-audits-review-november-2026)
+maps the issue numbers the specs cite to the report's IDs. Accepted risks are stated in this guide.
 
 Slither and Aderyn run on `src/` only (`make slither`, `make aderyn`). Slither exits non-zero because
 its triaged findings are kept visible instead of suppressed. Each detector's classification, false
