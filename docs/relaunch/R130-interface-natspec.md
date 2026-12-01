@@ -7,7 +7,8 @@ Base: `main` at `8cf01e68` (PRs #198–#206 merged).
 ## Objective
 
 Make the ten requested first-party interfaces describe the current implementation.
-Correct NatSpec and comments without changing executable code, declarations, ABI, or storage.
+Correct NatSpec and comments. Preserve executable code, storage, and the ABI except for the
+owner-approved names listed under **Out of scope**.
 
 ## Background
 
@@ -17,7 +18,7 @@ The findings table is [R130-INTERFACE-FINDINGS.md](./R130-INTERFACE-FINDINGS.md)
 
 ## Open product decisions
 
-**none** — all confirmed findings require comments only. Any ABI finding requires separate owner approval before an edit.
+None remain. The owner approved the ABI name changes listed under **Out of scope**.
 
 ## Scope
 

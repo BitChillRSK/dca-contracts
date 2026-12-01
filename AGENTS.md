@@ -138,7 +138,7 @@ an interface function therefore carries a plain `/// @inheritdoc`. A caller-faci
 interface; an implementation-only fact is a `//` comment beside the code it explains. Name parameters
 and return values as the interface does: an inherited `@param` keeps the interface's name, so a renamed
 parameter is published under a name its ABI does not use; an inherited `@return` takes the
-implementation's name, or `_0` when the return is unnamed.
+implementation's name. Unnamed returns use positional keys such as `_0` and `_1`.
 
 **A deployed contract must be readable on its own.** Anyone auditing this protocol lands on the verified
 concrete contract. Every contract that is actually deployed — `DcaManager`, `OperationsAdmin`, and the
