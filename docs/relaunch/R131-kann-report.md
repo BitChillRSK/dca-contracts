@@ -1,7 +1,8 @@
 # R131 — Publish the Kann Audits report
 
-Status: **implemented; [PR #208](https://github.com/BitChillRSK/dca-contracts/pull/208) open** · Assigned: yes (2026-12-02) · Optional/further-review: no · Stack on: R130
-([#207](https://github.com/BitChillRSK/dca-contracts/pull/207))
+Status: **implemented; [PR #208](https://github.com/BitChillRSK/dca-contracts/pull/208) open** · Assigned: yes (2026-12-02) · Optional/further-review: no
+
+Base: `main` at `7eda3e24` (R130, [#207](https://github.com/BitChillRSK/dca-contracts/pull/207), merged).
 
 ## Objective
 
@@ -10,7 +11,7 @@ audit index and `AUDIT_GUIDE.md` point to it. Documents only; no executable code
 
 ## Background
 
-Kann Audits' researchers reviewed the 17 implementation files under `src/` by hand from 16 to 23
+Kann Audits' researchers reviewed the 17 relaunch implementation files under `src/` by hand from 16 to 23
 November 2026 and reviewed the fixes from 25 November to 1 December. The final report counts 6 Low
 and 30 Informational findings (22 fixed, 14 acknowledged), with `8cf01e68` as the final commit. The
 findings were filed as issues in a private repository, and the specs cite those issue numbers; the

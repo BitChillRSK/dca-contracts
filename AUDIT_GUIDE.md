@@ -363,8 +363,8 @@ have owner-approved dispositions in
 [R117](./docs/relaunch/R117-pashov-mitigations.md) and
 [R118](./docs/relaunch/R118-pashov-optional-hardening.md); the register lists the closure conditions
 still open. The [Pashov companion](./audits/2026-10-13-Pashov-Skills/README.md) also covers the X-Ray
-pre-audit map and the Fizz fuzzing suite in `test/fizz/`. Kann Audits reviewed the implementation
-files at `a229ea3b` and the fixes through `8cf01e68`. Their
+pre-audit map and the Fizz fuzzing suite in `test/fizz/`. Kann Audits reviewed the relaunch
+implementation files at `a229ea3b` and the fixes through `8cf01e68`. Their
 [report](./audits/manual/2026-12-01-Kann-Audits.pdf) counts 6 Low and 30
 Informational findings, each with BitChill's response; the fixes are
 [R121](./docs/relaunch/R121-kann-audit-followups.md) to
