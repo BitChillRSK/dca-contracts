@@ -1,6 +1,6 @@
 # R130 — First-party interface documentation after Kann fixes
 
-Status: **assigned** · Assigned: yes · Optional/further-review: no
+Status: **implemented; open for review** · GitHub [#207](https://github.com/BitChillRSK/dca-contracts/pull/207) · Assigned: yes · Optional/further-review: no
 
 Base: `main` at `8cf01e68` (PRs #198–#206 merged).
 
@@ -58,7 +58,7 @@ The findings table is [R130-INTERFACE-FINDINGS.md](./R130-INTERFACE-FINDINGS.md)
 - [x] All ten interfaces have a recorded review outcome and every finding has a correction.
 - [x] All 120 error/event declarations have production uses; no unapproved ABI edit occurs.
 - [x] Both builds pass and every deployable contract has identical stripped runtime and creation bytecode.
-- [ ] The PR uses the repository template and links this spec and its evidence.
+- [x] The PR uses the repository template and links this spec and its evidence.
 
 ## Reviewer checklist
 

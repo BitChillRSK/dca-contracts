@@ -72,7 +72,7 @@ decided against). No further re-judgement PRs.
 
 ## Status
 
-- Assigned: [R130-interface-natspec.md](./R130-interface-natspec.md), assigned on 2026-12-01, from `main` at `8cf01e68`. First-party interface documentation after Kann fixes. Comments only. Next unassigned: none.
+- Implemented; open for review: [R130-interface-natspec.md](./R130-interface-natspec.md), assigned on 2026-12-01, GitHub [#207](https://github.com/BitChillRSK/dca-contracts/pull/207), from `main` at `8cf01e68`. First-party interface documentation after Kann fixes. Comments only. Both profile builds and all bytecode/ABI comparisons passed. Next unassigned: none.
 - Merged: [R129-kann-fix-review.md](./R129-kann-fix-review.md), GitHub [#206](https://github.com/BitChillRSK/dca-contracts/pull/206).
 
 - Merged: [R128](./R128-lending-rounding-and-period-tests.md) (GitHub [#205](https://github.com/BitChillRSK/dca-contracts/pull/205)) and [R127-setter-names.md](./R127-setter-names.md) (GitHub [#204](https://github.com/BitChillRSK/dca-contracts/pull/204)). All configuration setters use `set…` functions and `…Set` events.
