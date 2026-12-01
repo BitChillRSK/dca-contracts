@@ -7,10 +7,11 @@ import {SovrynHandler} from "./SovrynHandler.sol";
 /**
  * @title SovrynHandlerDex
  * @author BitChill team: Antonio Rodríguez-Ynyesto
- * @notice Sovryn lending + Uniswap V3 purchases.
+ * @notice Test-only Sovryn lending + Uniswap V3 handler; excluded from production deployment.
  * @dev Constructor-only leaf. Only its immutable DcaManager moves principal, buys, or withdraws rBTC;
- *      the owner controls fees, oracle, path allowlist, and floor. Holds standing max stablecoin
- *      approvals to SwapRouter02 and the iToken, restorable by anyone.
+ *      the owner controls fees, oracle, path allowlist, and floor. It has no pause or owner rescue
+ *      path. Holds standing max stablecoin approvals to SwapRouter02 and the iToken, restorable by
+ *      anyone.
  */
 contract SovrynHandlerDex is SovrynHandler, PurchaseUniswap {
     /**

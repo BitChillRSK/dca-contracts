@@ -10,7 +10,7 @@ import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
 /**
  * @title PurchaseRbtc
  * @author BitChill team: Antonio Rodríguez-Ynyesto
- * @notice Shared rBTC purchase pipeline, accumulated-balance accounting, and signer withdrawals.
+ * @notice Purchase pipeline every handler leaf inherits; the leaf's route supplies the venue.
  */
 abstract contract PurchaseRbtc is IPurchaseRbtc, PurchaseFees, DcaManagerAccessControl, StablecoinSource {
     /*//////////////////////////////////////////////////////////////

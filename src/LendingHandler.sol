@@ -10,9 +10,9 @@ import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
 /**
  * @title LendingHandler
  * @author BitChill team: Antonio Rodríguez-Ynyesto
- * @notice Shared per-user share accounting, share ↔ stablecoin conversion, withdraw clamp,
- *         interest, exact-sum batch redeem, and share withdrawal for lending handlers. Protocol adapters
- *         implement the exchange-rate, mint/redeem, and receipt-token hooks.
+ * @notice Shared share accounting, interest, and exits for every lending handler.
+ * @dev Covers share ↔ stablecoin conversion, the withdraw clamp, exact-sum batch redeem, and share
+ *      withdrawal. Protocol adapters implement the exchange-rate, mint/redeem, and receipt-token hooks.
  */
 abstract contract LendingHandler is TokenHandler, ILendingHandler {
     using SafeERC20 for IERC20;
@@ -226,8 +226,8 @@ abstract contract LendingHandler is TokenHandler, ILendingHandler {
     /**
      * @dev Mutating-ok exchange rate used on write paths and by `getAccruedInterest`, which reports
      *      a figure a caller may then spend against. Defaults to the view rate.
-     *      Override when the live call mutates (Compound `exchangeRateCurrent()` vs
-     *      `exchangeRateStored()`). A new adapter that needs an accrual poke compiles
+     *      Override when the market's current-rate read accrues before returning, unlike its
+     *      stored-rate read. A new adapter that needs an accrual poke compiles
      *      against this default and uses a stale view rate until it overrides.
      */
     function _exchangeRate() internal virtual returns (uint256) {

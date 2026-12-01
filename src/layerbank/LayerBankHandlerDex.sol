@@ -10,8 +10,9 @@ import {LayerBankHandler} from "./LayerBankHandler.sol";
  * @custom:security-contact security@bitchill.app
  * @notice Token-agnostic LayerBank lending + Uniswap V3 purchase handler.
  * @dev Constructor-only leaf. Only its immutable DcaManager moves principal, buys, or withdraws rBTC;
- *      the owner controls fees, oracle, path allowlist, and floor. Holds standing max stablecoin
- *      approvals to SwapRouter02 and the LayerBank Pool, restorable by anyone.
+ *      the owner controls fees, oracle, path allowlist, and floor. It has no pause or owner rescue
+ *      path. Holds standing max stablecoin approvals to SwapRouter02 and the LayerBank Pool,
+ *      restorable by anyone.
  */
 contract LayerBankHandlerDex is LayerBankHandler, PurchaseUniswap {
     /**

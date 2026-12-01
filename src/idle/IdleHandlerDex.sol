@@ -10,8 +10,8 @@ import {IdleHandler} from "./IdleHandler.sol";
  * @custom:security-contact security@bitchill.app
  * @notice Token-agnostic idle stablecoin + Uniswap V3 purchase handler.
  * @dev Constructor-only leaf. Only its immutable DcaManager moves principal, buys, or withdraws rBTC;
- *      the owner controls fees, oracle, path allowlist, and floor. Holds a standing max stablecoin
- *      approval to SwapRouter02, restorable by anyone.
+ *      the owner controls fees, oracle, path allowlist, and floor. It has no pause or owner rescue
+ *      path. Holds a standing max stablecoin approval to SwapRouter02, restorable by anyone.
  */
 contract IdleHandlerDex is IdleHandler, PurchaseUniswap {
     /**

@@ -49,6 +49,7 @@ The findings table is [R130-INTERFACE-FINDINGS.md](./R130-INTERFACE-FINDINGS.md)
 - `src/TokenHandler.sol` — inherit deposit details and retain the arithmetic check explanation beside the subtraction.
 - `src/OperationsAdmin.sol`, `src/PurchaseUniswap.sol` — remove local `@dev` blocks under `@inheritdoc`: caller-facing recovery notes move to `IOperationsAdmin`, implementation-only notes become `//` comments. Name the `getHandler` and `areDepositsPaused` returns as the interface does (owner-approved).
 - `AGENTS.md` — **Contract header NatSpec**: a local tag under `@inheritdoc` replaces the inherited ones of its type.
+- Contract headers of `DcaManager`, `LendingHandler`, `PurchaseRbtc`, the eight handler leaves, and `SovrynHandler` — align them with `AGENTS.md` **Contract header NatSpec** (findings: **Contract header pass**).
 - Review only: `src/interfaces/IStablecoinSource.sol`, `src/layerbank/ILayerBankHandler.sol`
 - This spec, `docs/relaunch/R130-INTERFACE-FINDINGS.md`, `docs/relaunch/IMPLEMENTATION_ORDER.md`, `docs/relaunch/README.md`
 

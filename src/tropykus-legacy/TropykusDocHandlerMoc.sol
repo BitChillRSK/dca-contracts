@@ -9,9 +9,9 @@ import {PurchaseMoc} from "../PurchaseMoc.sol";
  * @author BitChill team: Antonio Rodríguez-Ynyesto
  * @notice Test-only Tropykus-lent DOC + MoC handler; excluded from production deployment.
  * @dev Constructor-only leaf. Only its immutable DcaManager moves principal, buys, or withdraws rBTC;
- *      the owner controls fee settings and collection. MoC redeems at its protocol price, so this
- *      route has no pool-slippage floor.
- *      Holds a standing max DOC approval to the kToken, restorable by anyone.
+ *      the owner controls fee settings and collection. It has no pause or owner rescue path. MoC
+ *      redeems at its protocol price, so this route has no pool-slippage floor. Holds a standing max
+ *      DOC approval to the kToken, restorable by anyone.
  */
 contract TropykusDocHandlerMoc is TropykusHandler, PurchaseMoc {
     /**

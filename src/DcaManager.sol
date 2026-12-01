@@ -19,6 +19,8 @@ import {IPurchaseRbtc} from "./interfaces/IPurchaseRbtc.sol";
  * @dev Every external schedule mutator, purchases included, is non-reentrant. A swapper can open a
  *      self-expiring five-block window that blocks only user mutations capable of invalidating a batch
  *      refreshed after activation. Governance can pause new deposits per route, not purchases or exits.
+ *      Its OperationsAdmin is fixed at deploy. The owner sets the minimum purchase period, the
+ *      per-token schedule cap, and token purchase minimums; no owner call moves user funds.
  */
 contract DcaManager is IDcaManager, BitChillOwnable, ReentrancyGuardTransient {
     using SafeCast for uint256;
