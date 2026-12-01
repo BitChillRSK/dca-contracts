@@ -24,10 +24,14 @@ where they are, so the paths that earlier specs quote stay valid.
 
 **none.** Owner decisions (2026-12-02): publish the final report; keep it in a subfolder of its own.
 
+The file is named like the 2025 reports, date then reviewer. The date is 2026-12-01, when the fix review
+ended and Kann delivered this version: the report covers commits through `8cf01e68`. Its cover still
+gives 23 November, the end of the first review, as the date reported.
+
 ## Scope
 
-- [x] `audits/manual/2026-11-23-Kann/BitChill-security-review-2026-11-23.pdf`: the final report as Kann
-  sent it (SHA-256 `fcb79525b6d6f3929df272b27acbc111cb73ce2c2b3ff5d93ddf4d618193c31e`).
+- [x] `audits/manual/2026-12-01-Kann-Audits.pdf`: the final report, byte for byte as Kann sent it
+  (SHA-256 `fcb79525b6d6f3929df272b27acbc111cb73ce2c2b3ff5d93ddf4d618193c31e`).
 - [x] `audits/README.md`: the Kann row and section give the scope, the review dates, the counts, the
   report link, and the mapping from issue numbers to report IDs.
 - [x] `AUDIT_GUIDE.md`: the audit-history paragraph points to the report and the mapping.
@@ -40,7 +44,7 @@ where they are, so the paths that earlier specs quote stay valid.
 
 ## Files likely touched
 
-`audits/manual/2026-11-23-Kann/BitChill-security-review-2026-11-23.pdf`, `audits/README.md`,
+`audits/manual/2026-12-01-Kann-Audits.pdf`, `audits/README.md`,
 `AUDIT_GUIDE.md`, this spec, `docs/relaunch/README.md`, `docs/relaunch/IMPLEMENTATION_ORDER.md`.
 
 ## Required tests
