@@ -135,7 +135,9 @@ Dex path. While windows are chained, users cannot pause or unpause, edit, delete
 or interest, or withdraw lending shares. Each Dex schedule that comes due in that time can be filled
 down to the oracle floor (3% below the oracle at launch settings, never more than 5%), once per
 period. MoC routes have no pool to move. Principal cannot leave to anyone but its owner, and
-`revokeSwapper` ends it. An honest bot that reactivates after every failed purchase chains windows
+`revokeSwapper` ends it. The Safe sends it as a transaction of its own: batched with a path call, the
+key can make that call revert, and the revocation with it
+([runbook](./docs/relaunch/CUTOVER_RUNBOOK.md#compromised-swapper)). An honest bot that reactivates after every failed purchase chains windows
 the same way, so the operating policy forbids automatic reactivation after a venue failure
 ([R66](./docs/relaunch/R66-batch-row-front-running.md)). This is accepted without a mandatory gap
 between windows: a gap would give users a few open blocks they are unlikely to use before the Safe

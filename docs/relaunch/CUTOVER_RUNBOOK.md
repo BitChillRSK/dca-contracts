@@ -174,12 +174,16 @@ unreachable until the Safe, in this order:
 
 ## Compromised swapper
 
-Revoke the swapper key **before** revoking any path. A still-allowlisted compromised key can
-front-run each `setPurchasePathAllowed(..., false)` by re-activating that path. The order is:
+Revoke the swapper key in a Safe transaction of its own, before any path call. A still-allowlisted
+compromised key can front-run a path call and make it revert: re-activating a path makes
+`setPurchasePathAllowed(..., false)` on it revert, and activating the preferred path first makes
+`setPurchasePath` to it revert as unchanged. A `revokeSwapper` batched with either call reverts with
+it. The order is:
 
-1. `operationsAdmin.revokeSwapper(key)`.
+1. `operationsAdmin.revokeSwapper(key)`, alone. Wait for it to land.
 2. If the active path on a Dex handler is not the preferred one, the handler owner or a remaining
-   swapper calls `setPurchasePath` with the preferred allowlisted path.
+   swapper calls `setPurchasePath` with the preferred allowlisted path. Read the active path after
+   step 1 lands.
 3. The handler owner revokes obsolete paths with `setPurchasePathAllowed(..., false)`.
 
 Revoking the swapper does not by itself change which path a handler uses. The worst case while the

@@ -265,7 +265,8 @@ abstract contract LendingHandler is TokenHandler, ILendingHandler {
     /**
      * @dev Move up to `sharesAmount` receipt shares from this contract to `to`. The default suits a
      *      receipt token whose transfer amount is in share units; override when it is not. The base
-     *      measures the receipt-share delta and debits the user exactly that.
+     *      measures the receipt-share delta, debits the user that amount, and forfeits a one-share
+     *      remainder.
      */
     function _protocolTransferShares(address to, uint256 sharesAmount) internal virtual {
         IERC20(_receiptToken()).safeTransfer(to, sharesAmount);
