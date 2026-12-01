@@ -72,6 +72,7 @@ decided against). No further re-judgement PRs.
 
 ## Status
 
+- Implemented; open for review: [R131-kann-report.md](./R131-kann-report.md), assigned on 2026-12-02, stacked on R130. Publishes the Kann Audits report under `audits/manual/` and maps the issue numbers to the report's IDs. Documents only. Next unassigned: none.
 - Implemented; open for review: [R130-interface-natspec.md](./R130-interface-natspec.md), assigned on 2026-12-01, GitHub [#207](https://github.com/BitChillRSK/dca-contracts/pull/207), from `main` at `8cf01e68`. First-party interface documentation after Kann fixes. Comments, plus owner-approved parameter and return names that now match their interfaces. Stripped bytecode is identical under both profiles; ABIs differ only in those names. Next unassigned: none.
 - Merged: [R129-kann-fix-review.md](./R129-kann-fix-review.md), GitHub [#206](https://github.com/BitChillRSK/dca-contracts/pull/206).
 
