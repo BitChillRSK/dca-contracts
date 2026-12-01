@@ -130,9 +130,10 @@ valid for contracts`). Header NatSpec is own-file — it does not cross `is` to 
 does not travel down an inheritance chain either, so `SovrynDocHandlerMoc` inherits nothing from
 `SovrynHandler`'s header. The header layer is therefore written by hand, and this is where.
 
-**A local tag replaces the inherited one.** `@inheritdoc` copies only the tags the function does not
-write itself, so a local `@dev` under `@inheritdoc` hides the interface's `@dev` from the compiled
-devdoc and the explorer; the same holds for `@notice`, `@param`, and `@return`. Write an
+**A local tag replaces the inherited ones of its type.** `@inheritdoc` copies only the tag types the
+function does not write itself, so a local `@dev` under `@inheritdoc` hides the interface's `@dev` from
+the compiled devdoc and the explorer. The same holds for `@notice`, and per type for `@param` and
+`@return`: one local `@param` drops every inherited `@param`, not just its own. Write an
 implementation-only fact on an interface-documented function as a `//` comment beside the code it
 explains. Keep a local `@dev` only when the interface function has none (`OperationsAdmin.registerRoute`).
 

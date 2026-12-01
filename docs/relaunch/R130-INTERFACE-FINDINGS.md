@@ -191,4 +191,5 @@ Removed the repeated implementation comment instead of replacing it. Removed eve
 All six local `@dev` blocks removed above predate the Kann pin `a229ea3b` (added between 2026-08-28 and 2026-11-02), and each hid an interface `@dev` that existed at the pin.
 A scan of compiled devdoc for every deployable contract against every first-party interface found three more: `OperationsAdmin.assignHandler` (hiding the owner's pre-assignment verification steps), `OperationsAdmin.setDepositsPaused`, and `setPurchasePathAllowed` on the four Dex leaves.
 Their local notes are now `//` comments in the function bodies. `OperationsAdmin.registerRoute` keeps its local `@dev`; its interface function has none.
-After the change, no deployable contract's method devdoc differs from the interface `@dev` it inherits. `AGENTS.md` **Contract header NatSpec** now states the rule.
+After the change, all 197 method descriptions the ten deployable contracts inherit from first-party interfaces match the interface in every tag (notice, dev, params, returns), under both profiles. The exceptions are `registerRoute`, and two `OperationsAdmin` getters whose unnamed return compiles as `_0` with the interface's text.
+`AGENTS.md` **Contract header NatSpec** now states the rule per tag type: one local `@param` or `@return` drops every inherited tag of that type.
