@@ -52,11 +52,10 @@ interface IPurchaseFees {
     /// @notice The address that receives purchase fees was set at construction or changed by the owner.
     event PurchaseFees__FeeCollectorAddressSet(address indexed feeCollector);
     /**
-     * @notice Non-zero purchase fee credited to the collector's accumulated rBTC.
-     * @dev `rbtcAmount` is `floor(Q × F / G)`; `stablecoinAmount` is `floor(retrieved × F / G)`.
-     *      `Q` is measured gross rBTC output, `F` is the sum of per-row stablecoin fees, and `G` is
-     *      the sum of funded row weights. Independent floors make their ratio approximate. The event
-     *      is emitted only when the rBTC credit is positive.
+     * @notice A positive rBTC purchase fee was credited to the collector.
+     * @dev `rbtcAmount` is `floor(Q × F / G)` and `stablecoinAmount` is `floor(S × F / G)`.
+     *      `Q` and `S` are measured gross rBTC output and stablecoin input. `F` is the sum of
+     *      per-row stablecoin fees and `G` is the sum of funded row weights.
      */
     event PurchaseFees__FeeCredited(address indexed collector, uint256 rbtcAmount, uint256 stablecoinAmount);
 

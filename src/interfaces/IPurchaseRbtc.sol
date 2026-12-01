@@ -15,7 +15,10 @@ interface IPurchaseRbtc is IStablecoinSource {
     //////////////////////////////////////////////////////////////*/
     /// @notice Accumulated rBTC was paid to `user` (`msg.sender` on DcaManager).
     event PurchaseRbtc__rBtcWithdrawn(address indexed user, uint256 amount);
-    /// @notice One schedule in a batch bought rBTC. `amountSpent` is that row's share of gross stablecoin.
+    /**
+     * @notice The purchase result for one schedule in a successful batch.
+     * @dev `amountSpent` is the row's share of gross stablecoin spent. `rBtcBought` can round to zero.
+     */
     event PurchaseRbtc__RbtcBought(
         address indexed user,
         address indexed tokenSpent,
@@ -67,8 +70,7 @@ interface IPurchaseRbtc is IStablecoinSource {
      *      weighted at their stablecoin value; a row worth nothing reverts the batch. Fees use the
      *      funded weights. Measured output `Q` splits over their sum (`G`): buyers
      *      `floor(Q × netᵢ / G)`, collector `floor(Q × F / G)`, floor dust uncredited.
-     *      `amountSpent` is each row's share of retrieved gross. Exact stablecoin consumption
-     *      required. Collector fee credited last on the same accumulated-rBTC books. A funding clamp
+     *      Requires exact stablecoin consumption. Credits the collector fee last. A funding clamp
      *      emits no dedicated event: `TokenBalanceUpdated` records the resulting schedule balance
      *      after its nominal debit, while `RbtcBought.amountSpent` records funded spending. DcaManager
      *      supplies non-empty, equal-length arrays; this handler does not validate their lengths.

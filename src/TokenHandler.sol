@@ -33,11 +33,7 @@ abstract contract TokenHandler is ITokenHandler, ERC165, DcaManagerAccessControl
                            EXTERNAL FUNCTIONS
     //////////////////////////////////////////////////////////////*/
 
-    /**
-     * @inheritdoc ITokenHandler
-     * @dev A deposit cannot be negative: if `balanceOf` falls, the subtraction panics. That is an
-     *      invariant break, not a mismatch amount. This function does not return the credited amount.
-     */
+    /// @inheritdoc ITokenHandler
     function depositToken(address user, uint256 depositAmount) external override onlyDcaManager {
         _depositToken(user, depositAmount);
     }
@@ -69,6 +65,7 @@ abstract contract TokenHandler is ITokenHandler, ERC165, DcaManagerAccessControl
     function _depositToken(address user, uint256 depositAmount) internal virtual {
         uint256 balanceBefore = i_stablecoin.balanceOf(address(this));
         i_stablecoin.safeTransferFrom(user, address(this), depositAmount);
+        // A falling balance breaks the deposit invariant and the checked subtraction panics.
         uint256 depositedAmount = i_stablecoin.balanceOf(address(this)) - balanceBefore;
         if (depositedAmount != depositAmount) {
             revert TokenHandler__DepositAmountMismatch(depositAmount, depositedAmount);

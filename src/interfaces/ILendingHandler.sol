@@ -69,11 +69,9 @@ interface ILendingHandler is ITokenHandler {
      */
     error LendingHandler__ZeroShareValue(address user, uint256 requested, uint256 available);
     /**
-     * @notice Receipt-share consumption failed the redemption or share-withdrawal balance check.
-     * @dev `balanceBefore` / `balanceAfter` are the handler's external receipt-share balances
-     *      around the protocol call. Covers zero, partial, excessive, and increasing balances without
-     *      an arithmetic panic. A share withdrawal reverts with it only when the balance does not fall
-     *      or falls by more than the user's booked shares (`intendedDecrease`).
+     * @notice The handler's receipt-share balance did not decrease by a valid amount.
+     * @dev Redemption requires a decrease of exactly `intendedDecrease`. A share withdrawal requires
+     *      a positive decrease of at most `intendedDecrease`, the user's booked shares.
      */
     error LendingHandler__ShareConsumptionMismatch(
         uint256 intendedDecrease, uint256 balanceBefore, uint256 balanceAfter
@@ -94,7 +92,7 @@ interface ILendingHandler is ITokenHandler {
     //////////////////////////////////////////////////////////////*/
 
     /**
-     * @notice Pay `user` the stablecoin interest above `stablecoinLockedInDcaSchedules`.
+     * @notice Redeem lending shares for `user`'s accrued interest.
      * @param user The address receiving the interest.
      * @param stablecoinLockedInDcaSchedules Principal DcaManager still locks for this user on this
      *        handler's route. Interest is `share-backed stablecoin - this amount`, or zero.
@@ -125,11 +123,8 @@ interface ILendingHandler is ITokenHandler {
      * @param stablecoinLockedInDcaSchedules Principal DcaManager still locks for this user on this
      *        handler's route.
      * @return Accrued interest in stablecoin units, or zero.
-     * @dev Deliberately not a `view`, and do not make it one: the figure is taken at the market's
-     *      current exchange rate, which on a market that accrues lazily is a call that updates that
-     *      rate. This is the figure a caller may spend against, so it must not sit a poke behind what
-     *      a withdrawal would pay. The non-view mutability costs consumers nothing because only
-     *      DcaManager can reach this function; `quoteAccruedInterest` is the `view` display read.
+     * @dev Called only by DcaManager. Uses the market's current rate to determine the interest that
+     *      can fund a top-up. Reading this rate can trigger accrual. Use `quoteAccruedInterest` for a view.
      */
     function getAccruedInterest(address user, uint256 stablecoinLockedInDcaSchedules) external returns (uint256);
 
@@ -158,11 +153,8 @@ interface ILendingHandler is ITokenHandler {
      * @param stablecoinLockedInDcaSchedules Principal DcaManager still locks for this user on this
      *        handler's route.
      * @return Accrued interest in stablecoin units, or zero.
-     * @dev Called only by DcaManager. This is the display quote behind `IDcaManager.getAccruedInterest`.
-     *      If accrual only increases the rate, a lazy market's view rate can trail its current rate.
-     *      That relationship is a market assumption, not a check here. The quote is not a measured
-     *      payout; DcaManager checks the current-rate top-up ceiling and the purchase-boundary rule
-     *      at execution.
+     * @dev Called only by DcaManager. On a market that accrues lazily, the view rate can trail the
+     *      current rate. The market determines which rate is higher.
      */
     function quoteAccruedInterest(address user, uint256 stablecoinLockedInDcaSchedules) external view returns (uint256);
 }

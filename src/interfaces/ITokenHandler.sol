@@ -41,15 +41,13 @@ interface ITokenHandler is IStablecoinSource {
      * @notice Pull `amount` of this handler's stablecoin from `user` for DCA.
      * @param user The user making the deposit. Must have approved this handler.
      * @param amount The amount requested from the user.
-     * @dev Measures a `balanceOf` delta around `transferFrom` and reverts `TokenHandler__DepositAmountMismatch`
-     *      unless it equals `amount`. Callers credit `amount`; a successful call never received something else.
-     *      A lending handler then requires the market to consume exactly that deposit and credits
-     *      only the measured receipt-share gain; zero gained shares revert.
+     * @dev The measured `transferFrom` receipt must equal `amount`. A lending handler also requires
+     *      exact market consumption and credits the measured receipt-share gain. Zero gained shares revert.
      */
     function depositToken(address user, uint256 amount) external;
 
     /**
-     * @notice Send `amount` of this handler's stablecoin to `user`.
+     * @notice Withdraw stablecoin for `user` against the requested principal.
      * @param user The user receiving the withdrawal.
      * @param amount The amount requested. A lending handler may clamp first to the user's position;
      *        an idle handler pays the requested amount from pooled cash (schedule liability is the book).

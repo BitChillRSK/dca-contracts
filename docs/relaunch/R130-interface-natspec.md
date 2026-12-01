@@ -26,6 +26,7 @@ The findings table is [R130-INTERFACE-FINDINGS.md](./R130-INTERFACE-FINDINGS.md)
 - [x] Check every declared error and event for production use, accuracy, and renamed references.
 - [x] Preserve accurate descriptions of the audit fixes.
 - [x] Apply the owner-requested review cleanup: remove repeated availability and payout text, omit numeric rounding examples, and remove the redundant implementation comment.
+- [x] Apply the follow-up audit of PR 207: clarify payouts, window restrictions, the schedule cap, and event fields. Verify that compiled contracts inherit caller-facing NatSpec.
 - [x] Keep NatSpec on interfaces, generic shared descriptions, current facts, and the delimiter rule.
 - [x] Prove runtime and creation bytecode identity against the base under both compiler profiles.
 
@@ -43,7 +44,8 @@ The findings table is [R130-INTERFACE-FINDINGS.md](./R130-INTERFACE-FINDINGS.md)
 - `src/interfaces/IPurchaseRbtc.sol`
 - `src/interfaces/IPurchaseUniswap.sol`
 - `src/interfaces/ITokenHandler.sol`
-- `src/DcaManager.sol` — review-authorized expansion from the interface file list: remove the withdrawal comment that overstates share consumption; retain the existing function description.
+- `src/DcaManager.sol` — remove the inaccurate withdrawal comment and local `@dev` blocks that replace interface details.
+- `src/TokenHandler.sol` — inherit deposit details and retain the arithmetic check explanation beside the subtraction.
 - Review only: `src/interfaces/IStablecoinSource.sol`, `src/layerbank/ILayerBankHandler.sol`
 - This spec, `docs/relaunch/R130-INTERFACE-FINDINGS.md`, `docs/relaunch/IMPLEMENTATION_ORDER.md`, `docs/relaunch/README.md`
 

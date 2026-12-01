@@ -118,11 +118,7 @@ contract DcaManager is IDcaManager, BitChillOwnable, ReentrancyGuardTransient {
 
     // User operations: schedule lifecycle, funding, withdrawals, and rBTC claims.
 
-    /**
-     * @inheritdoc IDcaManager
-     * @dev Argument checks run before the pull; an overflowing argument or an exhausted counter
-     *      reverts with SafeCast data.
-     */
+    /// @inheritdoc IDcaManager
     function createDcaSchedule(
         address token,
         uint256 depositAmount,
@@ -168,16 +164,13 @@ contract DcaManager is IDcaManager, BitChillOwnable, ReentrancyGuardTransient {
         );
     }
 
-    /**
-     * @inheritdoc IDcaManager
-     * @dev Widths are checked before the handler pull so an overflowing credit cannot move tokens. The
-     *      credit is stored and logged before the pull.
-     */
+    /// @inheritdoc IDcaManager
     function depositToken(address token, uint64 scheduleId, uint256 depositAmount) external override nonReentrant {
         _validateDeposit(depositAmount);
         DcaSchedule storage dcaSchedule = _callersSchedule(token, scheduleId);
         uint128 newTokenBalance = (uint256(dcaSchedule.tokenBalance) + depositAmount.toUint128()).toUint128();
         uint256 routeIndex = dcaSchedule.routeIndex;
+        // Store and log the new balance before the handler call.
         dcaSchedule.tokenBalance = newTokenBalance;
         emit DcaManager__TokenBalanceUpdated(token, scheduleId, newTokenBalance);
         _handlerForDeposit(token, routeIndex).depositToken(msg.sender, depositAmount);
@@ -261,11 +254,7 @@ contract DcaManager is IDcaManager, BitChillOwnable, ReentrancyGuardTransient {
         _withdrawToken(token, scheduleId, withdrawalAmount);
     }
 
-    /**
-     * @inheritdoc IDcaManager
-     * @dev The route index is captured from the schedule before the handler call, and interest is
-     *      withdrawn from the handler that just paid out the principal.
-     */
+    /// @inheritdoc IDcaManager
     function withdrawTokenAndInterest(address token, uint64 scheduleId, uint256 withdrawalAmount)
         external
         override
@@ -277,12 +266,7 @@ contract DcaManager is IDcaManager, BitChillOwnable, ReentrancyGuardTransient {
         _withdrawInterest(ILendingHandler(address(handler)), token, routeIndex);
     }
 
-    /**
-     * @inheritdoc IDcaManager
-     * @dev Moves no cash. The interest already sits in the handler's lending position, so raising this
-     *      schedule's claim over it is a storage write; the accrued-interest call only reads, and never
-     *      redeems, mints, or transfers. On a market that accrues lazily that read also pokes the accrual.
-     */
+    /// @inheritdoc IDcaManager
     function topUpFromInterest(address token, uint64 scheduleId, uint256 amount) external override nonReentrant {
         DcaSchedule storage dcaSchedule = _callersSchedule(token, scheduleId);
         uint256 routeIndex = dcaSchedule.routeIndex;
@@ -327,11 +311,7 @@ contract DcaManager is IDcaManager, BitChillOwnable, ReentrancyGuardTransient {
         }
     }
 
-    /**
-     * @inheritdoc IDcaManager
-     * @dev Balances are zeroed and logged before the handler call, as on a stablecoin withdrawal. A
-     *      schedule already at zero is neither written nor logged.
-     */
+    /// @inheritdoc IDcaManager
     function withdrawLendingShares(address token, uint256 routeIndex)
         external
         override
@@ -342,6 +322,7 @@ contract DcaManager is IDcaManager, BitChillOwnable, ReentrancyGuardTransient {
         ILendingHandler lendingHandler = ILendingHandler(address(_handler(token, routeIndex)));
         uint64[] memory scheduleIds = s_scheduleIds[msg.sender][token];
         uint256 scheduleCount = scheduleIds.length;
+        // Clear and log nonzero balances before the handler call.
         for (uint256 i; i < scheduleCount; ++i) {
             uint64 scheduleId = scheduleIds[i];
             // The ids come from the caller's own list, so each schedule already belongs to the caller.

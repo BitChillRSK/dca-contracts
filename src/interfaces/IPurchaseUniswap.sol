@@ -120,21 +120,17 @@ interface IPurchaseUniswap {
      * @notice Set the swap-time oracle floor as a 1e18-scaled fraction of the oracle-implied rBTC.
      * @param amountOutMinimumPercent New fraction. Must be between `MIN_AMOUNT_OUT_MINIMUM_PERCENT` (95%)
      *        and 100%.
-     * @dev Owner-only. Uniswap `amountOutMinimum` is the greater of this floor and the caller minimum
-     *      scaled to actual retrieved input, so the swapper's quote-derived
-     *      `minRbtcOut` sets operational tightness and this value is the bound that holds when that
-     *      minimum is absent, stale, or hostile. Deploy it loose enough that a healthy batch never
-     *      reverts on it; the swapper, not this setter, is the weekly knob. Reverts with
+     * @dev Owner-only. The swap uses the greater of the oracle floor and the caller minimum
+     *      scaled to actual retrieved input. Reverts with
      *      `PurchaseUniswap__AmountOutMinimumPercentUnchanged` if it equals the current floor.
      */
     function setAmountOutMinimumPercent(uint256 amountOutMinimumPercent) external;
 
     /**
-     * @notice Point min-out at a new MoC BTC/USD oracle.
+     * @notice Set the MoC BTC/USD oracle used to calculate the swap floor.
      * @param newOracle New oracle. Cannot be zero.
-     * @dev Owner-only. Not bounded by `MIN_AMOUNT_OUT_MINIMUM_PERCENT`: a new oracle moves the floor
-     *      in one call. The setter checks the address, not the oracle's price or interface.
-     *      Reverts with `PurchaseUniswap__OracleUnchanged` if it is already the oracle.
+     * @dev Owner-only. The contract reads the feed at swap time. Reverts with
+     *      `PurchaseUniswap__OracleUnchanged` if it is already the oracle.
      */
     function setMocOracle(address newOracle) external;
 

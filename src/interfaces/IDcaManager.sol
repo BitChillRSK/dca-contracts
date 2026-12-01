@@ -311,15 +311,15 @@ interface IDcaManager {
     function setSchedulePaused(address token, uint64 scheduleId, bool paused) external;
 
     /**
-     * @notice Delete a schedule and return its remaining principal to the caller.
+     * @notice Delete a schedule and request a withdrawal of its remaining principal.
      * @param token The stablecoin the schedule spends, which is half its storage key.
      * @param scheduleId The schedule to delete. Must belong to the caller.
      * @param scheduleIdIndex The id's current index in the caller's list returned by getDcaSchedules;
      *        a mismatch reverts.
      * @dev Clears the schedule and swap-pops its id out of the owner's list for that stablecoin, so the
-     *      id is retired rather than reused: ids come from a strictly increasing counter. Accumulated
-     *      rBTC and lending interest are not claimed here — withdraw those first. The refund follows
-     *      `ITokenHandler.withdrawToken` payout rules. Blocked during a protected purchase window.
+     *      id is retired. The refund follows `ITokenHandler.withdrawToken` payout rules. Accumulated
+     *      rBTC and lending interest remain claimable by route after deletion.
+     *      Blocked during a protected purchase window.
      */
     function deleteDcaSchedule(address token, uint64 scheduleId, uint256 scheduleIdIndex) external;
 
@@ -337,7 +337,7 @@ interface IDcaManager {
     function withdrawToken(address token, uint64 scheduleId, uint256 withdrawalAmount) external;
 
     /**
-     * @notice Withdraw principal from one schedule and all lending interest that token has earned on that route.
+     * @notice Withdraw against one schedule's principal and claim the caller's interest on its route.
      * @param token The stablecoin the schedule spends, which is half its storage key.
      * @param scheduleId The schedule to withdraw from. Must belong to the caller.
      * @param withdrawalAmount Principal to withdraw, or `type(uint256).max` for this schedule's whole
@@ -352,12 +352,9 @@ interface IDcaManager {
      * @notice Credit lending interest the caller has accrued to one schedule's spendable balance.
      * @param token The stablecoin the schedule spends, which is half its storage key.
      * @param scheduleId The schedule to credit. Must belong to the caller.
-     * @param amount Interest to credit, at most the spendable accrued-interest ceiling computed at
-     *        the market's current rate. `getAccruedInterest` can quote less on a lazily-accruing market.
-     * @dev Interest belongs to a user-token-route position, so the caller chooses which schedule on that
-     *      route receives it. No tokens move; this raises the schedule's claim over funds already lent and
-     *      remains available while deposits are paused. The amount must be accrued, and the new balance
-     *      must fund at least one more purchase than the old one and fit `uint128`.
+     * @param amount Interest to credit, up to the amount accrued at the market's current rate.
+     * @dev Credits the selected schedule from the caller's interest on that route without moving tokens.
+     *      The new balance must fit `uint128` and fund at least one more purchase than the old balance.
      */
     function topUpFromInterest(address token, uint64 scheduleId, uint256 amount) external;
 
@@ -403,13 +400,13 @@ interface IDcaManager {
     // Swapper-only operations: protected-window activation and batch execution.
 
     /**
-     * @notice Open a five-block window for preparing and submitting purchases against fixed user state.
-     * @dev Only an allowlisted swapper may call. Activation in block `N` blocks amount/period/pause edits,
-     *      deletion, principal withdrawal, principal-plus-interest withdrawal, bulk interest withdrawal, and
-     *      lending-share withdrawal through `N + 4`; all resume at `N + 5`. Other calls remain available.
-     *      Purchases do not require activation.
-     *      A live window cannot be extended; after expiry another may begin. The bot waits for
-     *      activation, refreshes or simulates, then submits against the locked state.
+     * @notice Open a five-block window that blocks specific schedule changes and withdrawals.
+     * @dev Only an allowlisted swapper may call. Activation in block `N` blocks purchase amount and period
+     *      changes, schedule pause and resume, schedule deletion, and withdrawals of principal, principal
+     *      plus interest, bulk interest, and lending shares through `N + 4`. These calls resume at `N + 5`.
+     *      Other user calls remain available. Purchases do not require activation. A live window cannot
+     *      be extended. The bot waits for the activation receipt, refreshes or simulates the batch,
+     *      then submits it during the window.
      */
     function activateProtectedPurchaseWindow() external;
 
@@ -451,9 +448,10 @@ interface IDcaManager {
     function setMinPurchasePeriod(uint256 minPurchasePeriod) external;
 
     /**
-     * @notice Set the maximum number of schedules a user may hold per token.
+     * @notice Set the schedule creation cap per user and token.
      * @param maxSchedulesPerToken New cap. Must fit `uint16`. Zero prevents schedule creation.
-     * @dev Reverts with `DcaManager__MaxSchedulesPerTokenUnchanged` if it equals the current cap.
+     * @dev Lowering the cap leaves existing schedules intact.
+     *      Reverts with `DcaManager__MaxSchedulesPerTokenUnchanged` if it equals the current cap.
      */
     function setMaxSchedulesPerToken(uint256 maxSchedulesPerToken) external;
 
@@ -526,11 +524,7 @@ interface IDcaManager {
      * @param routeIndex Route to query. Must fit `uint32`. Reverts if the route is not lending or
      *        the token-route pair has no assigned handler.
      * @return Accrued interest in stablecoin units.
-     * @dev A quote at the market's view rate, not a measured redemption payout. If accrual only
-     *      increases the rate, a lazy market's quote can trail the current-rate ceiling. That rate
-     *      relationship is a market assumption, not a check here. `topUpFromInterest` checks the
-     *      current-rate ceiling at execution and requires the next purchase boundary. A cash payout
-     *      can differ through share rounding, fees, or realized loss.
+     * @dev Uses `ILendingHandler.quoteAccruedInterest`, which reads the market's view rate.
      */
     function getAccruedInterest(address user, address token, uint256 routeIndex) external view returns (uint256);
 
@@ -553,10 +547,7 @@ interface IDcaManager {
      */
     function getMinPurchasePeriod() external view returns (uint256);
 
-    /**
-     * @notice Maximum number of schedules a user may hold per token.
-     * @return The current cap.
-     */
+    /// @notice The current schedule creation cap per user and token.
     function getMaxSchedulesPerToken() external view returns (uint256);
 
     /**

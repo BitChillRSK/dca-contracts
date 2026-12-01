@@ -5,8 +5,8 @@ Line numbers refer to that base, before edits. The table records the original te
 
 ## Findings table
 
-One row covers one changed comment block. Rows follow file and base-line order.
-The statement and correction columns use concise summaries; the source diff contains the complete wording.
+Each row covers one comment block from the initial review. Rows follow file and base-line order.
+The review follow-ups below record later corrections.
 
 | File and base line | Existing statement or omission | Current implementation | Correction |
 |---|---|---|---|
@@ -86,8 +86,8 @@ The review does not modify any third-party ABI.
 ## Review evidence
 
 Compared all ten requested interfaces with their implementations, inherited bases, and lending adapters.
-Read the source diff `a229ea3b..8cf01e68`, assigned R121–R129 specs, the Kann report's remediation sections,
-and `../relaunch-control/KANN-AUDIT.md`. Source comments describe current facts only.
+The repository evidence is the source diff `a229ea3b..8cf01e68` and the tracked R121–R129 specs.
+The initial review also used the private Kann report and relaunch control notes.
 
 ## Validation
 
@@ -165,10 +165,17 @@ No local test lanes or forks apply to these comment-only changes.
 - Removed the five repeated statements about calls permitted during a protected window. The activation comment describes availability once. Individual blocked-call notes remain caller restrictions.
 - Centralized withdrawal mechanics on `ITokenHandler.withdrawToken` and interest mechanics on `ILendingHandler.withdrawInterest`. Manager functions refer to those rules; event comments define measured fields and coverage.
 - Removed the token-base-unit rounding examples. The shared interfaces enforce no fixed payout-excess bound.
-- Removed the batch-funding reference from withdrawal documentation and the repeated panic explanation from the deposit error. `TokenHandler.depositToken` retains the arithmetic-panic detail.
+- Removed the batch-funding reference from withdrawal documentation and the repeated panic explanation from the deposit error.
 - Removed `DcaManager._withdrawToken`'s redundant payout comment through the reviewed implementation dependency. The existing function description retains the requested-principal rule.
 - Rebuilt the findings table with one row per changed comment block and sorted base locations. Kept all ten SHA-256 rows contiguous with their table header.
 
 ### Second review cleanup
 
 Removed the repeated implementation comment instead of replacing it. Removed event sentences already covered by the payout functions and `TokenBalanceUpdated`. Rewrapped the creation limits as one paragraph. Event comments retain their measured field definitions and zero-value coverage.
+
+### PR 207 audit follow-up
+
+- Corrected the payout notices, the protected window's scope, and the creation cap.
+- Defined the fee event inputs, zero-rBTC row results, and the share balance checks. Removed repeated rate and payout details and shortened the oracle setter descriptions.
+- Changed local `@dev` blocks to plain `@inheritdoc` on five DcaManager entry points and on `TokenHandler.depositToken`. Compiler output now includes the interface details. The checked-subtraction comment in `TokenHandler` remains beside the code.
+- Rebuilt the parent (`ad32df64`) and follow-up with `forge build src` under the default and `deploy` profiles. All 84 ABI and 40 stripped bytecode comparisons matched. Each profile also confirmed 14 inherited method descriptions across DcaManager, TokenHandler, and the eight handler leaves.
