@@ -10,6 +10,7 @@ import {IOperationsAdmin} from "./IOperationsAdmin.sol";
  * @dev Users talk only to this contract. An allowlisted swapper triggers purchases. Handlers custody
  *      both the deposited stablecoin and the rBTC bought with it; this contract holds neither and keeps
  *      only the schedule ledger. User mutators resolve ownership from the `(token, scheduleId)` key.
+ *      Every external schedule mutator, including both purchase entry points, is non-reentrant.
  *      A schedule's cadence is a grid of UTC midnights: purchases become eligible at 00:00 on the due
  *      day and skip, rather than recover, every slot missed before them.
  */
@@ -76,8 +77,10 @@ interface IDcaManager {
     /**
      * @notice A schedule's stablecoin principal changed by a deposit, withdrawal, purchase, interest
      *         top-up, or lending-share withdrawal.
-     * @dev Creation and deletion do not emit it: `DcaScheduleCreated` carries the opening balance and
-     *      `DcaScheduleDeleted` retires the schedule.
+     * @dev `amount` is the resulting principal balance, not the change or measured payout. Creation
+     *      and deletion do not emit it: `DcaScheduleCreated` carries the opening balance and
+     *      `DcaScheduleDeleted` retires the schedule. A lending-share withdrawal emits it only for
+     *      schedules whose balance was nonzero.
      */
     event DcaManager__TokenBalanceUpdated(address indexed token, uint64 indexed scheduleId, uint256 amount);
     /// @notice The caller replaced a schedule's periodic purchase amount.
@@ -122,7 +125,8 @@ interface IDcaManager {
     /**
      * @notice A schedule was deleted. `refundedAmount` is what left the handler, which can differ from
      *         the schedule's `tokenBalance`: a lending payout reflects fees, realized losses and share
-     *         rounding.
+     *         rounding. Share rounding can also make the payout exceed principal.
+     * @dev Deletion emits no `TokenBalanceUpdated`. A zero-principal deletion makes no handler withdrawal call.
      */
     event DcaManager__DcaScheduleDeleted(
         address indexed user, address indexed token, uint64 indexed scheduleId, uint256 refundedAmount
@@ -238,7 +242,7 @@ interface IDcaManager {
     /**
      * @notice Create a new schedule and fund it in the same call.
      * @param token The stablecoin to deposit.
-     * @param depositAmount Amount requested from the caller. The handler reverts unless it receives
+     * @param depositAmount Positive amount requested from the caller. The handler reverts unless it receives
      *        exactly this amount, so the schedule is credited with the full request.
      * @param purchaseAmount Stablecoin to spend periodically on rBTC. At least the token minimum and at
      *        most `depositAmount`; checked before any tokens move.
@@ -246,7 +250,10 @@ interface IDcaManager {
      *        the protocol minimum.
      * @param routeIndex OperationsAdmin route that will hold the funds (idle or lending).
      * @dev Ids are the creation nonce, starting at 1. Reverts `DcaManager__DepositsPaused` before any
-     *      transfer if governance paused deposits on `token` × `routeIndex`.
+     *      transfer if governance paused deposits on `token` × `routeIndex`. A protected purchase
+     *      window permits creation. Deposit, purchase amount, period, and route must fit `uint128`,
+     *      `uint96`, `uint32`, and `uint32`, respectively. Creation also enforces the per-token
+     *      schedule cap and the `uint64` creation nonce limit.
      */
     function createDcaSchedule(
         address token,
@@ -260,10 +267,11 @@ interface IDcaManager {
      * @notice Deposit more stablecoin into an existing schedule.
      * @param token The stablecoin the schedule spends, which is half its storage key.
      * @param scheduleId The schedule to fund. Must belong to the caller.
-     * @param depositAmount Amount requested from the caller. The handler reverts unless it receives
+     * @param depositAmount Positive amount requested from the caller. The handler reverts unless it receives
      *        exactly this amount, so the schedule is credited with the full request.
      * @dev The route is read from the schedule. A deposit pause is checked before token transfer and
-     *      does not pause purchases, edits, withdrawals, or deletion.
+     *      does not pause purchases, edits, withdrawals, or deletion. A protected purchase window
+     *      permits deposits. The resulting schedule balance must fit `uint128`.
      */
     function depositToken(address token, uint64 scheduleId, uint256 depositAmount) external;
 
@@ -274,7 +282,8 @@ interface IDcaManager {
      * @param newPurchaseAmount New amount to spend periodically on rBTC. Cannot fall below the token
      *        minimum, and is stored as `uint96`. It may exceed the schedule's `tokenBalance`; purchases
      *        then refuse the schedule until its balance covers one purchase.
-     * @dev Emits `DcaManager__PurchaseAmountSet` only after validation.
+     * @dev Blocked during a protected purchase window. Emits `DcaManager__PurchaseAmountSet` after
+     *      validation, including when the amount equals the current amount.
      */
     function setPurchaseAmount(address token, uint64 scheduleId, uint256 newPurchaseAmount) external;
 
@@ -284,7 +293,9 @@ interface IDcaManager {
      * @param scheduleId The schedule to edit. Must belong to the caller.
      * @param newPurchasePeriod New seconds between purchases. Must be a whole number of UTC days and at
      *        least the protocol minimum.
-     * @dev Emits `DcaManager__PurchasePeriodSet` only after validation.
+     * @dev Blocked during a protected purchase window. The period must fit `uint32`. Emits
+     *      `DcaManager__PurchasePeriodSet` after validation, including when the period equals the
+     *      current period. The cadence anchor stays unchanged; eligibility uses the replacement period.
      */
     function setPurchasePeriod(address token, uint64 scheduleId, uint256 newPurchasePeriod) external;
 
@@ -310,7 +321,9 @@ interface IDcaManager {
      *        a mismatch reverts.
      * @dev Clears the schedule and swap-pops its id out of the owner's list for that stablecoin, so the
      *      id is retired rather than reused: ids come from a strictly increasing counter. Accumulated
-     *      rBTC and lending interest are not claimed here — withdraw those first.
+     *      rBTC and lending interest are not claimed here — withdraw those first. Blocked during a
+     *      protected purchase window. A lending refund is measured cash and can exceed principal
+     *      through share rounding, or fall below it through rounding, fees, or realized loss.
      */
     function deleteDcaSchedule(address token, uint64 scheduleId, uint256 scheduleIdIndex) external;
 
@@ -321,10 +334,13 @@ interface IDcaManager {
      * @param withdrawalAmount Amount to withdraw. Pass `type(uint256).max` for this schedule's
      *        whole `tokenBalance`.
      * @dev Principal is reduced by the requested amount, not by what the handler paid out. On a lending
-     *      route a successful handler call guarantees the external receipt-share claim for that request
-     *      was fully consumed, so a cash shortfall is a fee or realized loss with nothing left to
-     *      re-credit: restoring it would invent principal this route can no longer redeem. An idle route
+     *      route every redemption requires the external share decrease to equal the virtual share debit.
+     *      Rounding, fees, or realized loss can reduce the payout without reducing the principal debit.
+     *      A zero-value position can return without redeeming any shares. An idle route
      *      pays the requested amount from the handler's pooled balance, or the transfer reverts.
+     *      Share rounding can also make a lending payout exceed the request, including by one token
+     *      base unit. A lending position worth zero pays zero without a transfer or `TokenWithdrawn`.
+     *      The lending clamp emits no dedicated event. Blocked during a protected purchase window.
      */
     function withdrawToken(address token, uint64 scheduleId, uint256 withdrawalAmount) external;
 
@@ -335,6 +351,9 @@ interface IDcaManager {
      * @param withdrawalAmount Principal to withdraw, or `type(uint256).max` for this schedule's whole
      *        `tokenBalance`.
      * @dev Interest is withdrawn from the schedule's stored lending route. An idle schedule reverts.
+     *      Principal follows `withdrawToken` accounting; interest pays measured redemption proceeds,
+     *      which can differ from calculated interest through share rounding, fees, or realized loss.
+     *      Blocked during a protected purchase window.
      */
     function withdrawTokenAndInterest(address token, uint64 scheduleId, uint256 withdrawalAmount) external;
 
@@ -347,7 +366,8 @@ interface IDcaManager {
      * @dev Interest belongs to a user-token-route position, so the caller chooses which schedule on that
      *      route receives it. No tokens move; this raises the schedule's claim over funds already lent and
      *      remains available while deposits are paused. The amount must be accrued, and the new balance
-     *      must fund at least one more purchase than the old one.
+     *      must fund at least one more purchase than the old one and fit `uint128`. A protected
+     *      purchase window permits this call.
      */
     function topUpFromInterest(address token, uint64 scheduleId, uint256 amount) external;
 
@@ -358,7 +378,10 @@ interface IDcaManager {
      * @dev The two arrays are positional pairs: `tokens[i]` is only withdrawn from `routeIndexes[i]`.
      *      The arrays must be the same length and non-empty; an unassigned or non-lending pair is skipped.
      *      Each route index must fit `uint32`. One failing pair reverts the whole call; claim the other
-     *      pairs separately.
+     *      pairs separately. Pays measured redemption proceeds; share rounding can exceed calculated
+     *      interest, including by one token base unit. Fees or realized loss can reduce it. Payouts
+     *      emit `InterestWithdrawn`, not `TokenWithdrawn`; a pair without interest emits neither.
+     *      Blocked during a protected purchase window.
      */
     function withdrawAllAccumulatedInterest(address[] calldata tokens, uint256[] calldata routeIndexes) external;
 
@@ -385,7 +408,7 @@ interface IDcaManager {
      *      The arrays must be the same length and non-empty; an unassigned or zero-balance pair is skipped.
      *      Each route index must fit `uint32`. One failing pair, including a rejected payment, reverts
      *      every claim in this call and preserves all accumulated credits. The caller must accept native
-     *      rBTC with empty calldata.
+     *      rBTC with empty calldata. A protected purchase window permits this call.
      */
     function withdrawAllAccumulatedRbtc(address[] calldata tokens, uint256[] calldata routeIndexes) external;
 
@@ -413,7 +436,8 @@ interface IDcaManager {
      *      Any paused row fails the whole batch or multi-handler bundle. The token is part of each
      *      schedule key and the route is checked, so rows cannot cross handlers. A measured receipt below
      *      `ceil(minRbtcOut * actualRetrievedInput / quotedStablecoinIn)` reverts the purchase and all
-     *      schedule debits. A zero minimum disables this caller bound.
+     *      schedule debits. A zero minimum disables this caller bound. Purchases do not require a
+     *      protected purchase window and remain available while one is active.
      */
     function batchBuyRbtc(Batch calldata batch) external;
 
@@ -432,14 +456,15 @@ interface IDcaManager {
 
     /**
      * @notice Set the protocol minimum purchase period.
-     * @param minPurchasePeriod New minimum in seconds; at least one whole UTC day.
+     * @param minPurchasePeriod New minimum in seconds; a whole number of UTC days, at least one.
+     *        Must fit `uint32`.
      * @dev Reverts with `DcaManager__MinPurchasePeriodUnchanged` if it equals the current minimum.
      */
     function setMinPurchasePeriod(uint256 minPurchasePeriod) external;
 
     /**
      * @notice Set the maximum number of schedules a user may hold per token.
-     * @param maxSchedulesPerToken New cap.
+     * @param maxSchedulesPerToken New cap. Must fit `uint16`. Zero prevents schedule creation.
      * @dev Reverts with `DcaManager__MaxSchedulesPerTokenUnchanged` if it equals the current cap.
      */
     function setMaxSchedulesPerToken(uint256 maxSchedulesPerToken) external;
@@ -502,6 +527,7 @@ interface IDcaManager {
      * @param token Stablecoin of the handler.
      * @param routeIndex Route of the handler.
      * @return Accumulated rBTC balance in wei.
+     * @dev `routeIndex` must fit `uint32`. An unassigned pair reverts with `DcaManager__TokenNotAccepted`.
      */
     function getAccumulatedRbtcBalance(address user, address token, uint256 routeIndex) external view returns (uint256);
 
@@ -509,11 +535,14 @@ interface IDcaManager {
      * @notice Lending interest a user has accrued on one token and route, above locked principal.
      * @param user Account to query.
      * @param token Stablecoin of the route.
-     * @param routeIndex Route to query. Reverts if the route is not lending.
+     * @param routeIndex Route to query. Must fit `uint32`. Reverts if the route is not lending or
+     *        the token-route pair has no assigned handler.
      * @return Accrued interest in stablecoin units.
-     * @dev A quote, read at the market's rate as a plain read. On a market that accrues lazily this
-     *      can trail the spendable ceiling, never exceed it. This guarantees the quote satisfies the
-     *      upper bound; `topUpFromInterest` still requires it to cross the next purchase boundary.
+     * @dev A quote at the market's view rate, not a measured redemption payout. If accrual only
+     *      increases the rate, a lazy market's quote can trail the current-rate ceiling. That rate
+     *      relationship is a market assumption, not a check here. `topUpFromInterest` checks the
+     *      current-rate ceiling at execution and requires the next purchase boundary. A cash payout
+     *      can differ through share rounding, fees, or realized loss.
      */
     function getAccruedInterest(address user, address token, uint256 routeIndex) external view returns (uint256);
 
@@ -525,7 +554,7 @@ interface IDcaManager {
     function getUserMutationsAllowedFromBlock() external view returns (uint256);
 
     /**
-     * @notice Whether an authorized swapper could activate a protected purchase window now.
+     * @notice Whether an authorized swapper can activate a protected purchase window.
      * @return True when no window is currently active.
      */
     function canActivateProtectedPurchaseWindow() external view returns (bool);

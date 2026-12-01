@@ -7,7 +7,8 @@ pragma solidity 0.8.36;
  * @notice Governance registry for route classes, token handlers, swappers, and per-pair deposit pause.
  * @dev The owner registers route classes and token-route handlers once, preserving exits through
  *      retired routes. One handler address may back only one pair because its accounting is keyed by
- *      user alone. Deposit pauses affect only inflows; the swapper allowlist remains mutable.
+ *      user alone. All registry mutations are owner-only. Deposit pauses block only schedule creation
+ *      and deposits, not interest top-ups. The swapper allowlist remains mutable.
  */
 interface IOperationsAdmin {
     /**

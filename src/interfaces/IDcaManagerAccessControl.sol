@@ -4,8 +4,8 @@ pragma solidity 0.8.36;
 /**
  * @title IDcaManagerAccessControl
  * @author BitChill team: Antonio Rodríguez-Ynyesto
- * @notice The DcaManager a handler is pinned to, and the revert it raises when any other caller
- *         reaches an `onlyDcaManager` entry point.
+ * @notice Handler manager identity and access-control errors.
+ * @dev Construction rejects a zero DcaManager. Only the pinned address may call `onlyDcaManager` entry points.
  */
 interface IDcaManagerAccessControl {
     /*//////////////////////////////////////////////////////////////

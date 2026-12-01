@@ -6,7 +6,8 @@ import {IStablecoinSource} from "./IStablecoinSource.sol";
 /**
  * @title IPurchaseRbtc
  * @author BitChill team: Antonio Rodríguez-Ynyesto
- * @notice Shared rBTC purchase and signer-withdrawal surface. Called only by DcaManager.
+ * @notice Shared rBTC purchase, signer-withdrawal, and accumulated-balance surface.
+ * @dev Only DcaManager may call the mutators. Any account may read accumulated balances.
  */
 interface IPurchaseRbtc is IStablecoinSource {
     /*//////////////////////////////////////////////////////////////
@@ -41,7 +42,7 @@ interface IPurchaseRbtc is IStablecoinSource {
     error PurchaseRbtc__rBtcWithdrawalFailed();
     /// @notice The purchase path returned no rBTC for this batch.
     error PurchaseRbtc__RbtcBatchPurchaseFailed(address tokenSpent);
-    /// @notice The measured rBTC this batch bought is below the minimum the caller attached to it.
+    /// @notice Measured gross output is below the caller minimum scaled to actual retrieved input.
     error PurchaseRbtc__BelowSwapperMinimum(uint256 rbtcReceived, uint256 minRbtcOut);
     /// @notice A positive quoted output minimum requires a nonzero quoted stablecoin input.
     error PurchaseRbtc__ZeroQuotedStablecoinInput();
@@ -67,7 +68,10 @@ interface IPurchaseRbtc is IStablecoinSource {
      *      funded weights. Measured output `Q` splits over their sum (`G`): buyers
      *      `floor(Q × netᵢ / G)`, collector `floor(Q × F / G)`, floor dust uncredited.
      *      `amountSpent` is each row's share of retrieved gross. Exact stablecoin consumption
-     *      required. Collector fee credited last on the same accumulated-rBTC books.
+     *      required. Collector fee credited last on the same accumulated-rBTC books. A funding clamp
+     *      emits no dedicated event: `TokenBalanceUpdated` records the resulting schedule balance
+     *      after its nominal debit, while `RbtcBought.amountSpent` records funded spending. DcaManager
+     *      supplies non-empty, equal-length arrays; this handler does not validate their lengths.
      */
     function batchBuyRbtc(
         address[] calldata buyers,

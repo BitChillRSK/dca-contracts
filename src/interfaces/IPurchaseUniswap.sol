@@ -80,7 +80,7 @@ interface IPurchaseUniswap {
     /// @notice `pathHash` is not allowlisted on this handler.
     error PurchaseUniswap__PurchasePathNotAllowed(bytes32 pathHash);
     /**
-     * @notice A later hop stopped short and left an intermediate token in the shared router.
+     * @notice An intermediate token's router balance differs from its pre-swap balance.
      * @dev The comparison is against the router's own pre-swap balance, not zero, so dust anyone can send
      *      to a public contract does not block purchases.
      */
@@ -120,7 +120,8 @@ interface IPurchaseUniswap {
      * @notice Set the swap-time oracle floor as a 1e18-scaled fraction of the oracle-implied rBTC.
      * @param amountOutMinimumPercent New fraction. Must be between `MIN_AMOUNT_OUT_MINIMUM_PERCENT` (95%)
      *        and 100%.
-     * @dev Uniswap `amountOutMinimum` is `max(thisFloor, minRbtcOut)`, so the swapper's quote-derived
+     * @dev Owner-only. Uniswap `amountOutMinimum` is the greater of this floor and the caller minimum
+     *      scaled to actual retrieved input, so the swapper's quote-derived
      *      `minRbtcOut` sets operational tightness and this value is the bound that holds when that
      *      minimum is absent, stale, or hostile. Deploy it loose enough that a healthy batch never
      *      reverts on it; the swapper, not this setter, is the weekly knob. Reverts with
@@ -131,7 +132,8 @@ interface IPurchaseUniswap {
     /**
      * @notice Point min-out at a new MoC BTC/USD oracle.
      * @param newOracle New oracle. Cannot be zero.
-     * @dev Not bounded by `MIN_AMOUNT_OUT_MINIMUM_PERCENT`: a new oracle moves the floor in one call.
+     * @dev Owner-only. Not bounded by `MIN_AMOUNT_OUT_MINIMUM_PERCENT`: a new oracle moves the floor
+     *      in one call. The setter checks the address, not the oracle's price or interface.
      *      Reverts with `PurchaseUniswap__OracleUnchanged` if it is already the oracle.
      */
     function setMocOracle(address newOracle) external;

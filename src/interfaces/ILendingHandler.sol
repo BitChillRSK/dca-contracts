@@ -35,7 +35,13 @@ interface ILendingHandler is ITokenHandler {
     event LendingHandler__SharesRedeemed(address indexed user, uint256 underlyingAmount, uint256 sharesAmountRedeemed);
     /// @notice A batch redemption's measured stablecoin and share totals.
     event LendingHandler__SharesRedeemedBatch(uint256 underlyingAmount, uint256 sharesAmountRedeemed);
-    /// @notice Interest was paid out to `user` in `token`.
+    /**
+     * @notice Interest redemption proceeds were paid to `user` in `token`.
+     * @dev `underlyingAmountWithdrawn` is the stablecoin measured on redemption and sent to the user,
+     *      not the calculated interest or a measured recipient-balance delta. Share rounding, fees,
+     *      or realized loss can change the payout. No event is emitted when no interest is available.
+     *      Interest payouts do not emit `TokenWithdrawn`.
+     */
     event LendingHandler__InterestWithdrawn(
         address indexed user, address indexed token, uint256 underlyingAmountWithdrawn
     );
@@ -64,7 +70,7 @@ interface ILendingHandler is ITokenHandler {
      */
     error LendingHandler__ZeroShareValue(address user, uint256 requested, uint256 available);
     /**
-     * @notice The lending protocol did not consume exactly the receipt shares BitChill debited.
+     * @notice Receipt-share consumption failed the redemption or share-withdrawal balance check.
      * @dev `balanceBefore` / `balanceAfter` are the handler's external receipt-share balances
      *      around the protocol call. Covers zero, partial, excessive, and increasing balances without
      *      an arithmetic panic. A share withdrawal reverts with it only when the balance does not fall
@@ -93,7 +99,11 @@ interface ILendingHandler is ITokenHandler {
      * @param user The address receiving the interest.
      * @param stablecoinLockedInDcaSchedules Principal DcaManager still locks for this user on this
      *        handler's route. Interest is `share-backed stablecoin - this amount`, or zero.
-     * @dev Called only by DcaManager. No-op when there is no interest.
+     * @dev Called only by DcaManager. Returns without redemption or payout when there is no interest.
+     *      Interest uses the current exchange rate and floored share value. Redemption debits rounded-up
+     *      shares and requires exact external consumption. Pays the measured stablecoin received, which can exceed the
+     *      calculated interest through rounding, including by one token base unit, or be reduced by
+     *      fees or realized loss.
      */
     function withdrawInterest(address user, uint256 stablecoinLockedInDcaSchedules) external;
 
@@ -145,15 +155,16 @@ interface ILendingHandler is ITokenHandler {
     function getUserShares(address user) external view returns (uint256);
 
     /**
-     * @notice The same figure as `getAccruedInterest`, read without poking the market.
+     * @notice Interest above locked principal at the market's view exchange rate.
      * @param user Account to query.
      * @param stablecoinLockedInDcaSchedules Principal DcaManager still locks for this user on this
      *        handler's route.
      * @return Accrued interest in stablecoin units, or zero.
-     * @dev The display quote, and what keeps `IDcaManager.getAccruedInterest` a `view`. On a market
-     *      that accrues lazily this can sit below what `getAccruedInterest` reports, never above,
-     *      because a stored rate only trails a current one. The quote therefore never exceeds the
-     *      top-up ceiling; DcaManager separately enforces its minimum purchase-boundary rule.
+     * @dev Called only by DcaManager. This is the display quote behind `IDcaManager.getAccruedInterest`.
+     *      If accrual only increases the rate, a lazy market's view rate can trail its current rate.
+     *      That relationship is a market assumption, not a check here. The quote is not a measured
+     *      payout; DcaManager checks the current-rate top-up ceiling and the purchase-boundary rule
+     *      at execution.
      */
     function quoteAccruedInterest(address user, uint256 stablecoinLockedInDcaSchedules) external view returns (uint256);
 }

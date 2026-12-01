@@ -14,16 +14,22 @@ interface ITokenHandler is IStablecoinSource {
     //////////////////////////////////////////////////////////////*/
     /// @notice Stablecoin was pulled from `user` onto this handler.
     event TokenHandler__TokenDeposited(address indexed token, address indexed user, uint256 amount);
-    /// @notice Principal left this handler to `user`. Interest payouts emit `InterestWithdrawn` instead.
+    /**
+     * @notice Principal left this handler to `user`. Interest payouts emit `InterestWithdrawn` instead.
+     * @dev `amount` is the measured decrease in this handler's stablecoin balance. It can differ from
+     *      requested principal on a lending route. A zero lending payout makes no transfer and emits
+     *      no `TokenWithdrawn`; neither lending clamp emits a dedicated adjustment event.
+     */
     event TokenHandler__TokenWithdrawn(address indexed token, address indexed user, uint256 amount);
 
     /*//////////////////////////////////////////////////////////////
                                  ERRORS
     //////////////////////////////////////////////////////////////*/
     /**
-     * @notice The handler measured something other than the requested amount after `transferFrom`.
-     * @dev Fee-on-transfer is not a supported token class, so any shortfall (including a zero receipt) or
-     *      over-delivery reverts instead of crediting a schedule the user did not ask for.
+     * @notice A nonnegative stablecoin receipt differs from the requested deposit after `transferFrom`.
+     * @dev Fee-on-transfer is not a supported token class. A shortfall, zero receipt for a positive
+     *      request, or over-delivery reverts with this error. A falling handler balance causes an
+     *      arithmetic panic before this error check.
      * @param requested The amount the DCA manager asked this handler to pull from the user.
      * @param received The `balanceOf(address(this))` delta measured around `transferFrom`.
      */
@@ -39,6 +45,8 @@ interface ITokenHandler is IStablecoinSource {
      * @param amount The amount requested from the user.
      * @dev Measures a `balanceOf` delta around `transferFrom` and reverts `TokenHandler__DepositAmountMismatch`
      *      unless it equals `amount`. Callers credit `amount`; a successful call never received something else.
+     *      A lending handler then requires the market to consume exactly that deposit and credits
+     *      only the measured receipt-share gain; zero gained shares revert.
      */
     function depositToken(address user, uint256 amount) external;
 
@@ -50,9 +58,12 @@ interface ITokenHandler is IStablecoinSource {
      * @return withdrawnAmount The amount that left this contract, measured as a `balanceOf(address(this))`
      *         delta around `safeTransfer`. This measures handler cash, not the user's balance, and it is
      *         not what a schedule's principal is debited by: principal is reduced by the amount requested.
-     *         On a lending route a successful call guarantees the external receipt-share claim for that
-     *         request was fully consumed, so a cash shortfall is a fee or realized loss with no unpaid
-     *         claim left withdrawable — not a reason to re-credit principal.
+     *         On a lending route every redemption requires the external share decrease to equal the
+     *         virtual share debit. Rounding, fees, or realized loss can reduce the payout without
+     *         reducing the principal debit. A zero-value position returns zero without redemption, transfer,
+     *         or a `TokenWithdrawn` event. Share rounding can also make the measured payout exceed the
+     *         request, including by one token base unit. Neither the withdrawal clamp nor the batch
+     *         funding clamp emits a dedicated adjustment event.
      */
     function withdrawToken(address user, uint256 amount) external returns (uint256 withdrawnAmount);
 }
