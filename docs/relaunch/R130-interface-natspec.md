@@ -1,0 +1,82 @@
+# R130 — First-party interface documentation after Kann fixes
+
+Status: **assigned** · Assigned: yes · Optional/further-review: no
+
+Base: `main` at `8cf01e68` (PRs #198–#206 merged).
+
+## Objective
+
+Make the ten requested first-party interfaces describe the current implementation.
+Correct NatSpec and comments without changing executable code, declarations, ABI, or storage.
+
+## Background
+
+Kann reviewed 17 implementation files at `a229ea3b`; the interfaces hold most inherited NatSpec.
+Review the current implementations, the source diff from that pin, R121–R129, and the audit remediation sections.
+The findings table is [R130-INTERFACE-FINDINGS.md](./R130-INTERFACE-FINDINGS.md).
+
+## Open product decisions
+
+**none** — all confirmed findings require comments only. Any ABI finding requires separate owner approval before an edit.
+
+## Scope
+
+- [x] Correct the findings table's interface comments against the current code.
+- [x] Cover protected windows, reentrancy, measured lending payouts, clamp visibility, event fields, caller access, and rate assumptions.
+- [x] Check every declared error and event for production use, accuracy, and renamed references.
+- [x] Preserve accurate descriptions of the audit fixes.
+- [x] Keep NatSpec on interfaces, generic shared descriptions, current facts, and the delimiter rule.
+- [x] Prove runtime and creation bytecode identity against the base under both compiler profiles.
+
+## Out of scope
+
+- ABI changes, dead-declaration removal, behavior changes, implementation refactors, third-party ABIs, consumer code, broadcasts, and merges.
+
+## Files likely touched
+
+- `src/interfaces/IDcaManager.sol`
+- `src/interfaces/IDcaManagerAccessControl.sol`
+- `src/interfaces/ILendingHandler.sol`
+- `src/interfaces/IOperationsAdmin.sol`
+- `src/interfaces/IPurchaseFees.sol`
+- `src/interfaces/IPurchaseRbtc.sol`
+- `src/interfaces/IPurchaseUniswap.sol`
+- `src/interfaces/ITokenHandler.sol`
+- Review only: `src/interfaces/IStablecoinSource.sol`, `src/layerbank/ILayerBankHandler.sol`
+- This spec, `docs/relaunch/R130-INTERFACE-FINDINGS.md`, `docs/relaunch/IMPLEMENTATION_ORDER.md`, `docs/relaunch/README.md`
+
+## Required tests
+
+- `forge build src` under the default profile, before and after the comment edits. A full baseline `forge build` also passed.
+- `FOUNDRY_PROFILE=deploy forge build src` before and after the comment edits. Explicit `src` targeting excludes test helpers as well as tests.
+- Compare metadata-stripped runtime and creation bytecode for every concrete first-party contract, including legacy leaves, under each profile.
+- Compare ABI JSON for all first-party artifacts; verify non-comment Solidity tokens remain identical.
+- Run formatting and whitespace checks. No test lanes or forks apply to comment-only changes.
+
+## Success criteria
+
+- [x] All ten interfaces have a recorded review outcome and every finding has a correction.
+- [x] All 120 error/event declarations have production uses; no unapproved ABI edit occurs.
+- [x] Both builds pass and every deployable contract has identical stripped runtime and creation bytecode.
+- [ ] The PR uses the repository template and links this spec and its evidence.
+
+## Reviewer checklist
+
+- [ ] Changes match the assigned scope.
+- [ ] Protocol invariants remain unchanged.
+- [ ] Validation matches the comment-only tier in `AGENTS.md`.
+- [ ] Files beyond the spec are identified in the PR.
+- [ ] No unrelated changes or consumer issues.
+
+## ABI / deploy / cutover impact
+
+- ABI: none. Errors, events, selectors, arguments, and indexed fields remain identical.
+- Scripts: none.
+- Cutover: none. `AGENTS.md` excludes NatSpec from consumer follow-up issues.
+- If a declaration change becomes necessary, list consumer impact and obtain owner approval before changing it.
+
+## Validation results
+
+Both source builds passed. All 40 stripped bytecode comparisons and 84 ABI comparisons passed.
+Executable Solidity tokens remain identical. Formatting, delimiters, and removed-name checks passed.
+Per-contract hashes and commands are in [the findings report](./R130-INTERFACE-FINDINGS.md#validation).
