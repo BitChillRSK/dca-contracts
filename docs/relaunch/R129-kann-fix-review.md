@@ -29,7 +29,7 @@ Answer the findings that Kann's fix review raised against the merged follow-ups:
 |---|---|---|
 | #27 | `docs/relaunch/CUTOVER_RUNBOOK.md` § Compromised swapper | Send `revokeSwapper` as a Safe transaction of its own and confirm `isSwapper(key)` is false before continuing. Say which path calls the key can make revert. Read the active path after the revocation |
 | #27 | `AUDIT_GUIDE.md`, worst case for a swapper key | Revocation stops the key opening further windows; an open window expires at its unlock block. The revocation goes in its own transaction, with a link to the runbook |
-| #3 note | `docs/relaunch/CUTOVER_RUNBOOK.md` § Stablecoin issuer action | New step: once the shortfall is confirmed, stop the bot's purchases on the pair; withdrawals stay open. Interim per-pair `TARGET_HANDLER` jobs until [swapper-bot#33](https://github.com/BitChillRSK/swapper-bot/issues/33) adds a pair exclusion |
+| #3 note | `docs/relaunch/CUTOVER_RUNBOOK.md` § Stablecoin issuer action | New step: once the shortfall is confirmed, stop the bot's purchases on the pair; this adds no restriction on withdrawals. Resume only when the handler is whole and any issuer block is lifted. Interim: disable the all-pairs job and run each unaffected pair with `TARGET_HANDLER`, one job at a time, until [swapper-bot#33](https://github.com/BitChillRSK/swapper-bot/issues/33) adds a pair exclusion |
 | #4 note | `AUDIT_GUIDE.md`, External assumptions | Any supplier, inside or outside BitChill, can fill a reserve's supply cap |
 | #28 | `src/LendingHandler.sol`, `_protocolTransferShares` `@dev` | The base debits the measured delta and forfeits a one-share remainder |
 | #22 note | `src/interfaces/IPurchaseUniswap.sol` `@notice` | "oracle floor" in place of "slippage band" |
