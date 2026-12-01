@@ -180,10 +180,11 @@ compromised key can front-run a path call and make it revert: re-activating a pa
 `setPurchasePath` to it revert as unchanged. A `revokeSwapper` batched with either call reverts with
 it. The order is:
 
-1. `operationsAdmin.revokeSwapper(key)`, alone. Wait for it to land.
+1. `operationsAdmin.revokeSwapper(key)`, alone. Confirm `operationsAdmin.isSwapper(key)` returns
+   false before continuing.
 2. If the active path on a Dex handler is not the preferred one, the handler owner or a remaining
    swapper calls `setPurchasePath` with the preferred allowlisted path. Read the active path after
-   step 1 lands.
+   step 1.
 3. The handler owner revokes obsolete paths with `setPurchasePathAllowed(..., false)`.
 
 Revoking the swapper does not by itself change which path a handler uses. The worst case while the
@@ -197,8 +198,15 @@ If the issuer of a stablecoin blocks a handler or removes its balance (see **Ext
 
 1. `operationsAdmin.setDepositsPaused(token, routeIndex, true)` on the affected pair, so new deposits
    do not pay for the shortfall. Deposits made before the pause remain exposed.
-2. Keep deposits paused until the handler again holds the principal of every schedule on the pair.
-3. If the handler cannot be made whole, leave the pair paused. New deposits go to a new route
+2. Once the shortfall is confirmed, stop the bot's purchases on the pair. A purchase spends the
+   remaining cash at the schedule's full amount, so it moves the loss onto the schedules bought or
+   withdrawn later, as a withdrawal does. Withdrawals stay open, so this does not change how they
+   share the loss. The bot has no per-pair exclusion yet
+   ([swapper-bot#33](https://github.com/BitChillRSK/swapper-bot/issues/33)); until it does, run
+   one job per unaffected pair with `TARGET_HANDLER` instead of one job for every pair.
+3. Keep deposits paused and purchases stopped until the handler again holds the principal of every
+   schedule on the pair.
+4. If the handler cannot be made whole, leave the pair paused. New deposits go to a new route
    (**Adding a handler after cutover**).
 
 ## Fee collector rotation

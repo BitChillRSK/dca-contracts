@@ -134,15 +134,16 @@ window in the block the previous one ends, submit a zero caller minimum, and act
 Dex path. While windows are chained, users cannot pause or unpause, edit, delete, withdraw stablecoin
 or interest, or withdraw lending shares. Each Dex schedule that comes due in that time can be filled
 down to the oracle floor (3% below the oracle at launch settings, never more than 5%), once per
-period. MoC routes have no pool to move. Principal cannot leave to anyone but its owner, and
-`revokeSwapper` ends it. The Safe sends it as a transaction of its own: batched with a path call, the
-key can make that call revert, and the revocation with it
-([runbook](./docs/relaunch/CUTOVER_RUNBOOK.md#compromised-swapper)). An honest bot that reactivates after every failed purchase chains windows
-the same way, so the operating policy forbids automatic reactivation after a venue failure
-([R66](./docs/relaunch/R66-batch-row-front-running.md)). This is accepted without a mandatory gap
-between windows: a gap would give users a few open blocks they are unlikely to use before the Safe
-revokes the key, and a loose fill pays the key holder only if they also move the pool around the
-batch.
+period. MoC routes have no pool to move. Principal cannot leave to anyone but its owner.
+`revokeSwapper` stops the key opening further windows; a window it already opened expires at its
+recorded unlock block. The Safe sends the revocation as a transaction of its own: batched with a path
+call, the key can make that call revert, and the revocation with it
+([runbook](./docs/relaunch/CUTOVER_RUNBOOK.md#compromised-swapper)). An honest bot that reactivates
+after every failed purchase chains windows the same way, so the operating policy forbids automatic
+reactivation after a venue failure ([R66](./docs/relaunch/R66-batch-row-front-running.md)). This is
+accepted without a mandatory gap between windows: a gap would give users a few open blocks they are
+unlikely to use before the Safe revokes the key, and a loose fill pays the key holder only if they
+also move the pool around the batch.
 
 All eight ownable deployments are constructed under the broadcaster EOA, configured, and then propose
 the Safe as pending owner. The Safe must accept each one. Until acceptance, the broadcaster remains
@@ -287,7 +288,8 @@ Other deliberate availability trade-offs:
   BTC/USD oracle remain correct and available. External illiquidity, pauses or market limits can revert
   purchases, withdrawals or deposits. A lending market can refuse a deposit, for example when the
   deposit would exceed its supply cap or the reserve is frozen; the idle route for the same token stays
-  open.
+  open. A supply cap covers the whole reserve, so deposits from any supplier, inside or outside
+  BitChill, can use up the room a BitChill deposit needs.
 - Borrowers can take a lending reserve's cash, including in the same block as a preflight read. That
   stops lending purchases and cash exits on the route until cash returns, and no check before the call
   can guarantee it succeeds. `withdrawLendingShares` needs no reserve cash, and the idle route for the
