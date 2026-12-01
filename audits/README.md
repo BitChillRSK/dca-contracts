@@ -12,7 +12,7 @@ For the current scope, trust boundaries, and accepted risks, start with
 | 2026-10-13 | [Pashov skills](https://github.com/pashov/skills) solidity-auditor by Pashov Audit Group | Automated (AI) | Relaunch at `d5c09c32` on `refactor/r115-drop-single-rbtc-withdraw`; `src/` without `src/tropykus-legacy/`, and the deploy scripts | 2 findings (confidence 75), 28 leads; owner-approved [dispositions](../docs/relaunch/PASHOV_TRIAGE_DECISIONS.md) | [report](./2026-10-13-Pashov-Skills/dca-contracts-pashov-ai-audit-report-20261013-135445.md) · [provenance and triage notes](./2026-10-13-Pashov-Skills/README.md) |
 | 2026-10-16 | [Pashov skills](https://github.com/pashov/skills) X-Ray | Automated (AI) pre-audit map | Same `src/` as the 2026-10-13 scan | No findings; invariants, entry points and threat model | [X-Ray](./2026-10-13-Pashov-Skills/x-ray/x-ray.md) · [notes](./2026-10-13-Pashov-Skills/README.md#x-ray) |
 | 2026-10-17 | [Pashov skills](https://github.com/pashov/skills) Fizz | Automated (AI-written fuzzing suite, Medusa) | Same `src/` as the 2026-10-13 scan | 106 properties; 0 SHOULD-HOLD failures, 2 EXPLORATORY for review | [report](../fizz_data/report.md) · [properties](../PROPERTIES.md) · [notes](./2026-10-13-Pashov-Skills/README.md#fizz) |
-| November 2026 | Kann Audits | Manual | Relaunch at `a229ea3b` | Issues #1–#26, in two rounds | Private repository; fixes and documentation in [R121](../docs/relaunch/R121-kann-audit-followups.md)–[R125](../docs/relaunch/R125-kann-docs-and-consistency.md); [R126](../docs/relaunch/R126-dex-floor-cap.md) bounds the Dex floor (#22) |
+| November 2026 | Kann Audits | Manual, with a review of the fixes | Relaunch at `a229ea3b`: the 17 relaunch implementation files under `src/`, without the interfaces or the legacy handlers; fixes reviewed through `8cf01e68` | 6 Low, 30 Info; 22 fixed, 14 acknowledged | [PDF](./manual/2026-12-01-Kann-Audits.pdf); fixes in [R121](../docs/relaunch/R121-kann-audit-followups.md)–[R129](../docs/relaunch/R129-kann-fix-review.md) |
 
 
 ## 2025 manual reviews
@@ -80,13 +80,38 @@ The companion document has the details and the limits.
 
 ## Kann Audits review (November 2026)
 
-Kann Audits' security researchers reviewed the relaunch code at `a229ea3b` by hand. They filed their
-findings as GitHub issues in a private repository, in two rounds: #1–#11, then #12–#26. BitChill's
-responses are posted on the issues. The fixes and documentation lines those responses promise are
+Kann Audits' security researchers reviewed the relaunch code by hand from 16 to 23 November 2026, then
+reviewed BitChill's fixes from 25 November to 1 December. The scope was the 17 relaunch implementation
+files under `src/` (1,531 nSLOC). The interfaces and the legacy handlers in `src/sovryn-legacy/` and
+`src/tropykus-legacy/` were not in scope.
+[R130](../docs/relaunch/R130-interface-natspec.md) checks their documentation against the fixed code.
+The [report](./manual/2026-12-01-Kann-Audits.pdf) names `c53ca0e9` as the
+audited commit. Its in-scope files are identical to `a229ea3b`, the commit the specs cite. The final
+commit is `8cf01e68`.
+
+The report counts 6 Low and 30 Informational findings, no Critical, High or Medium: 22 fixed and 14
+acknowledged. Each finding ends with BitChill's response. The fixes and documentation changes are
 [R121](../docs/relaunch/R121-kann-audit-followups.md) to
-[R125](../docs/relaunch/R125-kann-docs-and-consistency.md), and [R126](../docs/relaunch/R126-dex-floor-cap.md)
-gives the Dex floor that #22 describes a fixed lower bound. The final release therefore differs from
-the reviewed commit.
+[R129](../docs/relaunch/R129-kann-fix-review.md).
+
+The researchers filed their findings as GitHub issues in a private repository, and the specs cite those
+issue numbers. They map to the report as follows:
+
+| Report | Issue |
+|--------|-------|
+| L-01, L-02, L-03, L-04, L-05, L-06 | #1, #14, #3, #4, #7, #17 |
+| I-01, I-02, I-03 | #10, #12, #16 |
+| I-04 to I-06, I-23 to I-28 | #18; I-23 and I-26 also #20 items 6 and 4 |
+| I-07 | #19 |
+| I-08 to I-14, I-29 | #20 |
+| I-15, I-16, I-17, I-18 | #21, #22, #23, #24 |
+| I-19, I-20 | #27, #28 (found in the fix review) |
+| I-21, I-22 | #5, #6 |
+| I-30 | #25 |
+
+The report leaves out #9, #13, #26 and one item of #18, which were documented in the repository before
+the review, and does not count one other item of #18. #2 was closed as invalid and #15 as a duplicate
+of #14. BitChill's responses treat #8 as not an issue and #11 as a duplicate of #4.
 
 ## Static analysis
 
