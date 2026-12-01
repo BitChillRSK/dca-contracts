@@ -133,9 +133,10 @@ does not travel down an inheritance chain either, so `SovrynDocHandlerMoc` inher
 **A local tag replaces the inherited ones of its type.** `@inheritdoc` copies only the tag types the
 function does not write itself, so a local `@dev` under `@inheritdoc` hides the interface's `@dev` from
 the compiled devdoc and the explorer. The same holds for `@notice`, and per type for `@param` and
-`@return`: one local `@param` drops every inherited `@param`, not just its own. Write an
-implementation-only fact on an interface-documented function as a `//` comment beside the code it
-explains. Keep a local `@dev` only when the interface function has none (`OperationsAdmin.registerRoute`).
+`@return`: one local `@param` drops every inherited `@param`, not just its own. An implementation of
+an interface function therefore carries a plain `/// @inheritdoc`. A caller-facing fact goes on the
+interface; an implementation-only fact is a `//` comment beside the code it explains. Name return
+values as the interface does: an unnamed return compiles the inherited `@return` under `_0`.
 
 **A deployed contract must be readable on its own.** Anyone auditing this protocol lands on the verified
 concrete contract. Every contract that is actually deployed — `DcaManager`, `OperationsAdmin`, and the

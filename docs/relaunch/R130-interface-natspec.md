@@ -47,8 +47,8 @@ The findings table is [R130-INTERFACE-FINDINGS.md](./R130-INTERFACE-FINDINGS.md)
 - `src/interfaces/ITokenHandler.sol`
 - `src/DcaManager.sol` — remove the inaccurate withdrawal comment and local `@dev` blocks that replace interface details.
 - `src/TokenHandler.sol` — inherit deposit details and retain the arithmetic check explanation beside the subtraction.
-- `src/OperationsAdmin.sol`, `src/PurchaseUniswap.sol` — move the local `@dev` notes on `assignHandler`, `setDepositsPaused`, and `setPurchasePathAllowed` into `//` comments so the interface `@dev` reaches compiled output.
-- `AGENTS.md` — **Contract header NatSpec**: a local tag under `@inheritdoc` replaces the inherited one.
+- `src/OperationsAdmin.sol`, `src/PurchaseUniswap.sol` — remove local `@dev` blocks under `@inheritdoc`: caller-facing recovery notes move to `IOperationsAdmin`, implementation-only notes become `//` comments. Name the `getHandler` and `areDepositsPaused` returns as the interface does (owner-approved).
+- `AGENTS.md` — **Contract header NatSpec**: a local tag under `@inheritdoc` replaces the inherited ones of its type.
 - Review only: `src/interfaces/IStablecoinSource.sol`, `src/layerbank/ILayerBankHandler.sol`
 - This spec, `docs/relaunch/R130-INTERFACE-FINDINGS.md`, `docs/relaunch/IMPLEMENTATION_ORDER.md`, `docs/relaunch/README.md`
 
@@ -77,7 +77,7 @@ The findings table is [R130-INTERFACE-FINDINGS.md](./R130-INTERFACE-FINDINGS.md)
 
 ## ABI / deploy / cutover impact
 
-- ABI: none. Errors, events, selectors, arguments, and indexed fields remain identical.
+- ABI: selectors, types, encoding, errors, events, and indexed fields remain identical. `OperationsAdmin`'s ABI JSON now names two outputs (`getHandler` → `handler`, `areDepositsPaused` → `paused`), matching `IOperationsAdmin`.
 - Scripts: none.
 - Cutover: none. `AGENTS.md` excludes NatSpec from consumer follow-up issues.
 - If a declaration change becomes necessary, list consumer impact and obtain owner approval before changing it.

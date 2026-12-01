@@ -87,6 +87,7 @@ interface IOperationsAdmin {
      *        stores. Index 0 is pre-registered as idle by the constructor, which emits
      *        `RouteRegistered(0, false)` like any other registration.
      * @param lends True to classify the route as lending; false to classify it as idle.
+     * @dev Recovery from a mistaken class is a new index, not a mutation of this one.
      */
     function registerRoute(uint256 index, bool lends) external;
 
@@ -102,7 +103,8 @@ interface IOperationsAdmin {
      *      handler's immutable `i_dcaManager()` equals the intended deployment's manager and its code
      *      matches the released artifact. One handler address may back only one pair.
      *      An accepted handler bound to another manager permanently occupies the pair and rejects deposits
-     *      through the intended manager.
+     *      through the intended manager. Recovery from a mistaken assignment uses a new route because
+     *      this registry cannot prove a handler is empty.
      */
     function assignHandler(address token, uint256 routeIndex, address handler) external;
 

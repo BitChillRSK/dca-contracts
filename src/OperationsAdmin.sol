@@ -57,10 +57,7 @@ contract OperationsAdmin is IOperationsAdmin, BitChillOwnable {
                            EXTERNAL FUNCTIONS
     //////////////////////////////////////////////////////////////*/
 
-    /**
-     * @inheritdoc IOperationsAdmin
-     * @dev Recovery from a mistaken class is a new index, not a mutation of this one.
-     */
+    /// @inheritdoc IOperationsAdmin
     function registerRoute(uint256 index, bool lends) external onlyOwner {
         uint32 routeIndex = index.toUint32();
         if (s_routeClass[routeIndex] != RouteClass.Unregistered) {
@@ -78,8 +75,6 @@ contract OperationsAdmin is IOperationsAdmin, BitChillOwnable {
         if (routeClass == RouteClass.Unregistered) {
             revert OperationsAdmin__RouteNotRegistered(routeIndex);
         }
-        // Recovery from a mistaken assignment uses a new route because this registry cannot prove a
-        // handler is empty.
         if (s_tokenRoute[token][route].handler != address(0)) {
             revert OperationsAdmin__HandlerAlreadyAssigned(token, routeIndex);
         }
@@ -154,12 +149,12 @@ contract OperationsAdmin is IOperationsAdmin, BitChillOwnable {
     }
 
     /// @inheritdoc IOperationsAdmin
-    function getHandler(address token, uint256 routeIndex) external view returns (address) {
+    function getHandler(address token, uint256 routeIndex) external view returns (address handler) {
         return s_tokenRoute[token][routeIndex.toUint32()].handler;
     }
 
     /// @inheritdoc IOperationsAdmin
-    function areDepositsPaused(address token, uint256 routeIndex) external view returns (bool) {
+    function areDepositsPaused(address token, uint256 routeIndex) external view returns (bool paused) {
         return s_tokenRoute[token][routeIndex.toUint32()].depositsPaused;
     }
 }

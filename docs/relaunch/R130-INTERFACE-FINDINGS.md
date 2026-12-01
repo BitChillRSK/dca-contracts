@@ -80,7 +80,7 @@ No requested interface refers to `WithdrawalAmountAdjusted`, the removed safety 
 ## ABI findings and consumer impact
 
 None. No error, event, function, argument, indexed field, or declaration is removed, added, or reordered.
-All source changes are comments. No consumer issue is required under `AGENTS.md` **Consumer follow-up**.
+Source changes are comments, except two return names in `OperationsAdmin`. Its ABI JSON now names the outputs of `getHandler` and `areDepositsPaused` (`handler`, `paused`), as `IOperationsAdmin` already did; selectors, types, encoding, and stripped bytecode are unchanged. No consumer issue is required under `AGENTS.md` **Consumer follow-up**.
 The review does not modify any third-party ABI.
 
 ## Review evidence
@@ -190,6 +190,8 @@ Removed the repeated implementation comment instead of replacing it. Removed eve
 
 All six local `@dev` blocks removed above predate the Kann pin `a229ea3b` (added between 2026-08-28 and 2026-11-02), and each hid an interface `@dev` that existed at the pin.
 A scan of compiled devdoc for every deployable contract against every first-party interface found three more: `OperationsAdmin.assignHandler` (hiding the owner's pre-assignment verification steps), `OperationsAdmin.setDepositsPaused`, and `setPurchasePathAllowed` on the four Dex leaves.
-Their local notes are now `//` comments in the function bodies. `OperationsAdmin.registerRoute` keeps its local `@dev`; its interface function has none.
-After the change, all 197 method descriptions the ten deployable contracts inherit from first-party interfaces match the interface in every tag (notice, dev, params, returns), under both profiles. The exceptions are `registerRoute`, and two `OperationsAdmin` getters whose unnamed return compiles as `_0` with the interface's text.
-`AGENTS.md` **Contract header NatSpec** now states the rule per tag type: one local `@param` or `@return` drops every inherited tag of that type.
+The `setDepositsPaused` design note and the `setPurchasePathAllowed` gas note are implementation-only, so they are `//` comments in the function bodies.
+The `registerRoute` and `assignHandler` recovery notes are caller-facing, so they moved to `IOperationsAdmin`, and both implementations carry a plain `@inheritdoc`.
+`OperationsAdmin.getHandler` and `areDepositsPaused` now name their returns (`handler`, `paused`) as the interface does, so the inherited `@return` compiles under its name instead of `_0`.
+After the change, all 197 method descriptions the ten deployable contracts inherit from first-party interfaces match the interface in every tag (notice, dev, params, returns), under both profiles, with no exceptions.
+`AGENTS.md` **Contract header NatSpec** now states the rule per tag type: an implementation of an interface function carries a plain `@inheritdoc` and names its returns as the interface does.
