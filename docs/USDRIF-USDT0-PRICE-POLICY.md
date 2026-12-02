@@ -54,8 +54,6 @@ every pool the purchase goes through, against the pools' own price just before t
   rejected.
 - **BitChill's fee comes on top of both limits.** It is a share of the rBTC each purchase produces.
 
-These limits apply for the foreseeable future. If BitChill changes them, users get 14 days' notice.
-
 The same limits apply to both coins. USDRIF pays two pool fees (about 0.35% in total, against 0.30% for
 USDT0), so it has less room for price impact.
 
