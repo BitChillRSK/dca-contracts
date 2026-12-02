@@ -13,7 +13,8 @@ may change if the final implementation requires it. Such changes do not alter th
 or the reporting and publication commitments in this document.
 
 The price standard does not apply to DOC. DOC buys rBTC through Money On Chain's redemption at the
-oracle price, less Money On Chain's 0.15% fee, not through a pool. It has no price impact as long as redemption is open.
+oracle price, less Money On Chain's 0.15% fee, not through a pool. It has no price impact as long as
+redemption is open.
 
 ## Terms
 
@@ -140,9 +141,9 @@ purchase.
 - A USDRIF or USDT0 schedule with a period other than 1, 2 or 4 weeks, which can only be set directly on
   the contract, is never bought and uses no capacity. The user can change it to a supported period.
 - A paused schedule keeps its capacity until its next purchase week. If it is resumed before then, it
-  joins that purchase as normal, unless the resume comes only minutes before the purchase and is not
-  yet final when the keeper runs; it then joins from the following week. If it is still paused at that week, or its balance cannot cover a
-  purchase, it gives up its capacity. When it can buy again, it goes through admission like a new
+  joins that purchase as normal. A resume made only minutes before the purchase may not be final when
+  the keeper runs; that purchase is then left out, like any other (see Execution). If it is still
+  paused at that week, or its balance cannot cover a purchase, it gives up its capacity. When it can buy again, it goes through admission like a new
   request and may wait in the queue.
 
 A schedule that waits keeps its funds, and the user can withdraw them (in yield mode, subject to the
