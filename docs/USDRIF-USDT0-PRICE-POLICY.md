@@ -5,7 +5,12 @@ enforce it. The RootstockCollective grant proposal
 ([2611 Grant] BitChill, [forum thread](https://gov.rootstockcollective.xyz/t/2611-grant-bitchill-v2-audit-and-relaunch-of-non-custodial-bitcoin-dca/1022))
 says this policy is published with Milestone 1, where it is listed as the DEX capacity policy.
 
-The controls are built with this grant's funding. USDRIF and USDT0 open for deposits once they are in. The policy needs no change to the smart contracts.
+The controls are built with this grant's funding. USDRIF and USDT0 open for deposits once they are in.
+The policy needs no change to the smart contracts.
+
+Operational details of the off-chain controls described here, such as how the probe samples the pools,
+may change if the final implementation requires it. Such changes do not alter the 0.5% and 0.75% limits
+or the reporting and publication commitments in this document.
 
 DOC is not affected. DOC buys rBTC through Money On Chain's redemption at the oracle price, less Money
 On Chain's 0.15% fee, not through a pool. It has no price impact as long as redemption is open.
