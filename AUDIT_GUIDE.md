@@ -375,7 +375,7 @@ have owner-approved dispositions in
 still open. The [Pashov companion](./audits/in-house/2026-10-13-Pashov-Skills/README.md) also covers the X-Ray
 pre-audit map and the Fizz fuzzing suite in `test/fizz/`. Kann Audits reviewed the relaunch
 implementation files at `a229ea3b` and the fixes through `8cf01e68`. Their
-[report](./audits/independent/2026-12-01-Kann-Audits.pdf) counts 6 Low and 30
+[report](./audits/independent/2026-12-02-Kann-Audits.pdf) counts 6 Low and 30
 Informational findings, each with BitChill's response; the fixes are
 [R121](./docs/relaunch/R121-kann-audit-followups.md) to
 [R129](./docs/relaunch/R129-kann-fix-review.md). The [audit index](./audits/README.md#kann-audits-review-november-2026)
