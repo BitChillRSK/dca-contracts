@@ -218,7 +218,8 @@ at the lending venue. It is not used to manage capacity: admission and the queue
 
 - The pool premium and the USDRIF discount against the oracle.
 - Whether a new schedule or a change fits current capacity, checked before the user signs. If it does
-  not fit, the user can still go ahead, and the schedule waits in the queue.
+  not fit, the app says so. The user can still go ahead, after confirming that the schedule will wait
+  in the queue.
 - The date of the first purchase.
 
 After that, the app shows each schedule's status (admitted or waiting) and, for a waiting schedule, its
