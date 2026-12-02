@@ -5,8 +5,7 @@ enforce it. The RootstockCollective grant proposal
 ([2611 Grant] BitChill, [forum thread](https://gov.rootstockcollective.xyz/t/2611-grant-bitchill-v2-audit-and-relaunch-of-non-custodial-bitcoin-dca/1022))
 says this policy is published with Milestone 1, where it is listed as the DEX capacity policy.
 
-The controls are built with this grant's funding. USDRIF and USDT0 stay closed for deposits until they
-are in. The policy needs no change to the smart contracts.
+The controls are built with this grant's funding. USDRIF and USDT0 open for deposits once they are in. The policy needs no change to the smart contracts.
 
 DOC is not affected. DOC buys rBTC through Money On Chain's redemption at the oracle price, less Money
 On Chain's 0.15% fee, not through a pool. It has no price impact as long as redemption is open.
@@ -54,6 +53,8 @@ every pool the purchase goes through, against the pools' own price just before t
 - **Execution limit: 0.75%.** Any purchase whose pool fees plus price impact would be above 0.75% is
   rejected.
 - **BitChill's fee comes on top of both limits.** It is a share of the rBTC each purchase produces.
+
+These limits apply for the foreseeable future. If BitChill changes them, users get 14 days' notice.
 
 The same limits apply to both coins. USDRIF pays two pool fees (about 0.35% in total, against 0.30% for
 USDT0), so it has less room for price impact.
@@ -132,6 +133,10 @@ purchase.
 - Changes made directly on the contract, without the app, follow the same rules.
 - A USDRIF or USDT0 schedule with a period other than 1, 2 or 4 weeks, which can only be set directly on
   the contract, is never bought and uses no capacity. The user can change it to a supported period.
+- A paused schedule keeps its capacity until its next purchase week. If it is resumed before then, it
+  joins that purchase as normal. If it is still paused at that week, or its balance cannot cover a
+  purchase, it gives up its capacity. When it can buy again, it goes through admission like a new
+  request and may wait in the queue.
 
 A schedule that waits keeps its funds, and the user can withdraw them (in yield mode, subject to the
 lending venue's liquidity).
@@ -207,14 +212,15 @@ standard.
 The owner can pause new deposits for one coin on one route. The pause blocks only new schedules and new
 deposits. Purchases, schedule changes and withdrawals continue.
 
-The proposal's Milestone 3 has the USDRIF and USDT0 contracts deployed with deposits closed until their
-controls are in. After they open, the deposit pause is an emergency brake, for example for an incident
+The USDRIF and USDT0 contracts are deployed at relaunch, but the app does not offer deposits in them
+until their controls are in. After they open, the deposit pause is an emergency brake, for example for an incident
 at the lending venue. It is not used to manage capacity: admission and the queue do that.
 
 ## What users see before they deposit
 
 - The pool premium and the USDRIF discount against the oracle.
-- Whether a new schedule or a change fits current capacity, checked before the user signs.
+- Whether a new schedule or a change fits current capacity, checked before the user signs. If it does
+  not fit, the user can still go ahead, and the schedule waits in the queue.
 - The date of the first purchase.
 
 After that, the app shows each schedule's status (admitted or waiting) and, for a waiting schedule, its
