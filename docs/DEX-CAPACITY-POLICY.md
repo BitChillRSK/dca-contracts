@@ -175,9 +175,9 @@ The keeper also sets each group's minimum rBTC output so that a purchase costing
 against the pools' price at the quote block cannot succeed. If the pool has moved by the time the
 transaction is mined and a purchase would cost more, the whole transaction reverts. That includes
 DOC purchases in the same transaction: nothing is bought for anyone, and no funds move. Because the
-keeper quotes just before sending, this happens only if the pools change in between, through another
-trade or a withdrawal of liquidity. The keeper treats a revert as a failed run and normally tries again
-with new quotes.
+keeper quotes just before sending, this happens only if something changes in between: another trade or
+a withdrawal of liquidity in the pools, or a purchase amount larger than the one quoted. The keeper
+treats a revert as a failed run and normally tries again with new quotes.
 
 **Purchases that are left out.** If liquidity falls so far that a group's quoted cost would pass 0.75%,
 the newest requests are left out first, and the purchases that go out still meet 0.75%.
