@@ -241,6 +241,8 @@ an incident at the lending venue. It is not used to manage capacity: admission a
 - Whether a new schedule, a higher amount or a period change fits current capacity, checked before the
   user signs. If it does not fit, the app says so. The user can still go ahead, after confirming that
   the schedule will wait in the queue.
+- For a higher amount that fits, a warning that the schedule will count as a new request from the time
+  of the increase (see Changes).
 
 After that, the app shows each schedule's status (admitted or waiting), the date of its first purchase
 once it is placed, and, for a waiting schedule, its place in the queue. The check before signing is not
