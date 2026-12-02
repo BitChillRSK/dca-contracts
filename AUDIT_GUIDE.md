@@ -16,9 +16,16 @@ path. It creates one `OperationsAdmin`, one `DcaManager`, and six handlers:
 | USDRIF | `IdleHandlerDex` | `LayerBankHandlerDex` | Uniswap V3 |
 | USDT0 | `IdleHandlerDex` | `LayerBankHandlerDex` | Uniswap V3 |
 
-In scope: `src/`, except `src/sovryn-legacy/` and `src/tropykus-legacy/`: about 1,900 lines excluding
-comments and blank lines (`cloc src --exclude-dir=sovryn-legacy,tropykus-legacy`). The
-[README](./README.md#contracts) has the inheritance map. Interfaces of external protocols
+In scope: the 17 implementation files under `src/`, the same scope as Kann Audits' review, about
+1,530 lines of code (1,531 nSLOC in Kann's count):
+
+- `src/`: `BitChillOwnable`, `DcaManager`, `DcaManagerAccessControl`, `LendingHandler`,
+  `OperationsAdmin`, `PurchaseFees`, `PurchaseMoc`, `PurchaseRbtc`, `PurchaseUniswap`,
+  `StablecoinSource`, `TokenHandler`
+- `src/idle/`: `IdleDocHandlerMoc`, `IdleHandler`, `IdleHandlerDex`
+- `src/layerbank/`: `LayerBankDocHandlerMoc`, `LayerBankHandler`, `LayerBankHandlerDex`
+
+The [README](./README.md#contracts) has the inheritance map. Interfaces of external protocols
 (`IMocProxy`, `ICoinPairPrice`, `IWRBTC`, `IUniswapV3SwapRouter`, `ILayerBankPool`,
 `ILayerBankAToken`) are ABIs only.
 
@@ -35,6 +42,9 @@ Not reviewed, but context for the review:
 
 Out of scope:
 
+- Interfaces: `src/interfaces/` and `ILayerBankAToken`, `ILayerBankHandler` and `ILayerBankPool` in
+  `src/layerbank/`. They hold declarations and NatSpec only, as in Kann's review.
+  [R130](./docs/relaunch/R130-interface-natspec.md) checked their documentation against the code.
 - `src/sovryn-legacy/` and `src/tropykus-legacy/`. They are kept for local and pinned-fork coverage of
   the shared lending base through a second adapter. `DeployMocSwaps` and `DeployDexSwaps` construct
   them on local and fork runs only: their testnet and mainnet branches revert on Sovryn and Tropykus,
