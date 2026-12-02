@@ -140,7 +140,8 @@ purchase.
 - A USDRIF or USDT0 schedule with a period other than 1, 2 or 4 weeks, which can only be set directly on
   the contract, is never bought and uses no capacity. The user can change it to a supported period.
 - A paused schedule keeps its capacity until its next purchase week. If it is resumed before then, it
-  joins that purchase as normal. If it is still paused at that week, or its balance cannot cover a
+  joins that purchase as normal, unless the resume comes only minutes before the purchase and is not
+  yet final when the keeper runs; it then joins from the following week. If it is still paused at that week, or its balance cannot cover a
   purchase, it gives up its capacity. When it can buy again, it goes through admission like a new
   request and may wait in the queue.
 
