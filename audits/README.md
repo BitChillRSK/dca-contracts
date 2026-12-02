@@ -3,16 +3,21 @@
 For the current scope, trust boundaries, and accepted risks, start with
 [`AUDIT_GUIDE.md`](../AUDIT_GUIDE.md).
 
+Reports are filed by who performed the review. [`independent/`](./independent/) holds reviews by
+outside security researchers. [`in-house/`](./in-house/) holds BitChill's own runs of automated
+auditors. [`v1/`](./v1/) holds the 2025 independent reviews of the V1 protocol, which the relaunch
+replaces.
+
 | Date | Reviewer | Kind | Code reviewed | Findings | Report |
 |------|----------|------|---------------|----------|--------|
-| April 2025 | [Ivan Fitro](https://twitter.com/FitroIvan) | Manual | Pre-relaunch protocol (Tropykus and Sovryn lending, Money on Chain purchases) | 3 Medium, 4 Low, 2 Info | [PDF](./pre-relaunch/2025-04-29-Ivan-Fitro.pdf) |
-| June 2025 | [Ivan Fitro](https://twitter.com/FitroIvan) | Manual | Mitigations of the April findings, and the Uniswap V3 integration | 1 Low, 1 Info | [PDF](./pre-relaunch/2025-06-02-Ivan-Fitro.pdf) |
-| 2026-10-02 | [Krait](https://github.com/ZealynxSecurity/krait) by [Zealynx Security](https://zealynx.io) | Automated (AI) | Relaunch `src/` at `5a9ff0fe`, without `src/tropykus-legacy/` (not deployed) | 0 Critical, 0 High, 0 Medium; observations only | [report](./2026-10-02-Krait/krait-report.md) · [JSON](./2026-10-02-Krait/krait-findings.json) · [candidates](./2026-10-02-Krait/findings/) |
-| 2026-10-06 | Nethermind AuditAgent (BitChill-supplied report) | Automated (AI) | Relaunch at `284b3500` on `docs/r113-audit-readiness-docs`; 37 contracts listed in the report | Original: 3 Medium, 3 Low; all six have explicit BitChill dispositions | [original report](./2026-10-06-Nethermind/audit-agent-report.md) · [provenance and dispositions](./2026-10-06-Nethermind/README.md) |
-| 2026-10-13 | [Pashov skills](https://github.com/pashov/skills) solidity-auditor by Pashov Audit Group | Automated (AI) | Relaunch at `d5c09c32` on `refactor/r115-drop-single-rbtc-withdraw`; `src/` without `src/tropykus-legacy/`, and the deploy scripts | 2 findings (confidence 75), 28 leads; owner-approved [dispositions](../docs/relaunch/PASHOV_TRIAGE_DECISIONS.md) | [report](./2026-10-13-Pashov-Skills/dca-contracts-pashov-ai-audit-report-20261013-135445.md) · [provenance and triage notes](./2026-10-13-Pashov-Skills/README.md) |
-| 2026-10-16 | [Pashov skills](https://github.com/pashov/skills) X-Ray | Automated (AI) pre-audit map | Same `src/` as the 2026-10-13 scan | No findings; invariants, entry points and threat model | [X-Ray](./2026-10-13-Pashov-Skills/x-ray/x-ray.md) · [notes](./2026-10-13-Pashov-Skills/README.md#x-ray) |
-| 2026-10-17 | [Pashov skills](https://github.com/pashov/skills) Fizz | Automated (AI-written fuzzing suite, Medusa) | Same `src/` as the 2026-10-13 scan | 106 properties; 0 SHOULD-HOLD failures, 2 EXPLORATORY for review | [report](../fizz_data/report.md) · [properties](../PROPERTIES.md) · [notes](./2026-10-13-Pashov-Skills/README.md#fizz) |
-| November 2026 | Kann Audits | Manual, with a review of the fixes | Relaunch at `a229ea3b`: the 17 relaunch implementation files under `src/`, without the interfaces or the legacy handlers; fixes reviewed through `8cf01e68` | 6 Low, 30 Info; 22 fixed, 14 acknowledged | [PDF](./manual/2026-12-01-Kann-Audits.pdf); fixes in [R121](../docs/relaunch/R121-kann-audit-followups.md)–[R129](../docs/relaunch/R129-kann-fix-review.md) |
+| April 2025 | [Ivan Fitro](https://twitter.com/FitroIvan) | Manual | V1 protocol (Tropykus and Sovryn lending, Money on Chain purchases) | 3 Medium, 4 Low, 2 Info | [PDF](./v1/2025-04-29-Ivan-Fitro.pdf) |
+| June 2025 | [Ivan Fitro](https://twitter.com/FitroIvan) | Manual | Mitigations of the April findings, and the Uniswap V3 integration | 1 Low, 1 Info | [PDF](./v1/2025-06-02-Ivan-Fitro.pdf) |
+| 2026-10-02 | [Krait](https://github.com/ZealynxSecurity/krait) by [Zealynx Security](https://zealynx.io) | Automated (AI) | Relaunch `src/` at `5a9ff0fe`, without `src/tropykus-legacy/` (not deployed) | 0 Critical, 0 High, 0 Medium; observations only | [report](./in-house/2026-10-02-Krait/krait-report.md) · [JSON](./in-house/2026-10-02-Krait/krait-findings.json) · [candidates](./in-house/2026-10-02-Krait/findings/) |
+| 2026-10-06 | Nethermind AuditAgent (BitChill-supplied report) | Automated (AI) | Relaunch at `284b3500` on `docs/r113-audit-readiness-docs`; 37 contracts listed in the report | Original: 3 Medium, 3 Low; all six have explicit BitChill dispositions | [original report](./in-house/2026-10-06-Nethermind/audit-agent-report.md) · [provenance and dispositions](./in-house/2026-10-06-Nethermind/README.md) |
+| 2026-10-13 | [Pashov skills](https://github.com/pashov/skills) solidity-auditor by Pashov Audit Group | Automated (AI) | Relaunch at `d5c09c32` on `refactor/r115-drop-single-rbtc-withdraw`; `src/` without `src/tropykus-legacy/`, and the deploy scripts | 2 findings (confidence 75), 28 leads; owner-approved [dispositions](../docs/relaunch/PASHOV_TRIAGE_DECISIONS.md) | [report](./in-house/2026-10-13-Pashov-Skills/dca-contracts-pashov-ai-audit-report-20261013-135445.md) · [provenance and triage notes](./in-house/2026-10-13-Pashov-Skills/README.md) |
+| 2026-10-16 | [Pashov skills](https://github.com/pashov/skills) X-Ray | Automated (AI) pre-audit map | Same `src/` as the 2026-10-13 scan | No findings; invariants, entry points and threat model | [X-Ray](./in-house/2026-10-13-Pashov-Skills/x-ray/x-ray.md) · [notes](./in-house/2026-10-13-Pashov-Skills/README.md#x-ray) |
+| 2026-10-17 | [Pashov skills](https://github.com/pashov/skills) Fizz | Automated (AI-written fuzzing suite, Medusa) | Same `src/` as the 2026-10-13 scan | 106 properties; 0 SHOULD-HOLD failures, 2 EXPLORATORY for review | [report](../fizz_data/report.md) · [properties](../PROPERTIES.md) · [notes](./in-house/2026-10-13-Pashov-Skills/README.md#fizz) |
+| November 2026 | Kann Audits | Manual, with a review of the fixes | Relaunch at `a229ea3b`: the 17 relaunch implementation files under `src/`, without the interfaces or the legacy handlers; fixes reviewed through `8cf01e68` | 6 Low, 30 Info; 22 fixed, 14 acknowledged | [PDF](./independent/2026-12-01-Kann-Audits.pdf); fixes in [R121](../docs/relaunch/R121-kann-audit-followups.md)–[R129](../docs/relaunch/R129-kann-fix-review.md) |
 
 
 ## 2025 manual reviews
@@ -51,7 +56,7 @@ The original artifact is unchanged; its companion document records provenance, r
 None of the six mechanisms is dismissed as a false positive.
 BitChill resolves the batch failure in findings 1/5/6 with one per-row share clamp and funded weights.
 It accepts the peg and unsupported-wallet limitations and mitigates manager assignment mistakes
-through deployment checks. The [dispositions](./2026-10-06-Nethermind/README.md) describe the remaining risks.
+through deployment checks. The [dispositions](./in-house/2026-10-06-Nethermind/README.md) describe the remaining risks.
 The reproductions use local mocks; they do not measure live incidence or prove profitable pool manipulation.
 
 The follow-up changes executable lending and purchase accounting. Regression tests and full default,
@@ -67,7 +72,7 @@ The report is the unchanged output of the skill. It has 2 findings at confidence
 A lead is a code smell with an incomplete exploit path, not a scored finding.
 The owner approved a disposition for each finding and lead in the
 [disposition register](../docs/relaunch/PASHOV_TRIAGE_DECISIONS.md); R117 and R118 implement the
-selected fixes. The [companion document](./2026-10-13-Pashov-Skills/README.md) records provenance,
+selected fixes. The [companion document](./in-house/2026-10-13-Pashov-Skills/README.md) records provenance,
 the judging rules, and triage notes.
 
 After the scan, BitChill ran two more skills from the same repository on the same `src/`.
@@ -85,7 +90,7 @@ reviewed BitChill's fixes from 25 November to 1 December. The scope was the 17 r
 files under `src/` (1,531 nSLOC). The interfaces and the legacy handlers in `src/sovryn-legacy/` and
 `src/tropykus-legacy/` were not in scope.
 [R130](../docs/relaunch/R130-interface-natspec.md) checks their documentation against the fixed code.
-The [report](./manual/2026-12-01-Kann-Audits.pdf) names `c53ca0e9` as the
+The [report](./independent/2026-12-01-Kann-Audits.pdf) names `c53ca0e9` as the
 audited commit. Its in-scope files are identical to `a229ea3b`, the commit the specs cite. The final
 commit is `8cf01e68`.
 

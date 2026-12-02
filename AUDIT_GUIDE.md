@@ -272,7 +272,7 @@ Other deliberate availability trade-offs:
   including a repeated buyer's later row after an earlier row empties the position. Illiquidity,
   zero received cash, an incompatible share burn, or an unmet minimum output also causes atomic
   rollback. The bot must simulate actual gross funding. See the
-  [AuditAgent dispositions](./audits/2026-10-06-Nethermind/README.md).
+  [AuditAgent dispositions](./audits/in-house/2026-10-06-Nethermind/README.md).
 - A user pause blocks purchases only. A governance deposit pause blocks new inflows only, preserving
   purchases and exits.
 - Contracts are not proxies. Recovery from a defective immutable handler is a new route index plus
@@ -355,17 +355,17 @@ Other deliberate availability trade-offs:
 pre-relaunch code. The relaunch code has had three automated audits (Krait, Nethermind AuditAgent, and
 Pashov Audit Group's open-source solidity-auditor skill, October 2026) and one manual review, by
 Kann Audits (November 2026). The Krait report's **Resolution** section records its decisions. The
-[AuditAgent companion](./audits/2026-10-06-Nethermind/README.md) records all six dispositions
+[AuditAgent companion](./audits/in-house/2026-10-06-Nethermind/README.md) records all six dispositions
 separately from the unchanged original report. Its accounting fixes change executable code after the
 first two scans. The Pashov scan ran after those fixes. Its two findings, 28 leads and Fizz follow-ups
 have owner-approved dispositions in
 [`PASHOV_TRIAGE_DECISIONS.md`](./docs/relaunch/PASHOV_TRIAGE_DECISIONS.md), implemented by
 [R117](./docs/relaunch/R117-pashov-mitigations.md) and
 [R118](./docs/relaunch/R118-pashov-optional-hardening.md); the register lists the closure conditions
-still open. The [Pashov companion](./audits/2026-10-13-Pashov-Skills/README.md) also covers the X-Ray
+still open. The [Pashov companion](./audits/in-house/2026-10-13-Pashov-Skills/README.md) also covers the X-Ray
 pre-audit map and the Fizz fuzzing suite in `test/fizz/`. Kann Audits reviewed the relaunch
 implementation files at `a229ea3b` and the fixes through `8cf01e68`. Their
-[report](./audits/manual/2026-12-01-Kann-Audits.pdf) counts 6 Low and 30
+[report](./audits/independent/2026-12-01-Kann-Audits.pdf) counts 6 Low and 30
 Informational findings, each with BitChill's response; the fixes are
 [R121](./docs/relaunch/R121-kann-audit-followups.md) to
 [R129](./docs/relaunch/R129-kann-fix-review.md). The [audit index](./audits/README.md#kann-audits-review-november-2026)

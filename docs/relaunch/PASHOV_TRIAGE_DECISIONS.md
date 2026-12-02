@@ -11,8 +11,8 @@ Items with unmet evidence or verification conditions remain open under their sta
 Reviewed documents at PR [#183](https://github.com/BitChillRSK/dca-contracts/pull/183), head
 `52d5eacbe581e549d34b37b15bce767ceb422f57`:
 
-- [Original scan report](../../audits/2026-10-13-Pashov-Skills/dca-contracts-pashov-ai-audit-report-20261013-135445.md).
-- [Provenance and triage input](../../audits/2026-10-13-Pashov-Skills/README.md).
+- [Original scan report](../../audits/in-house/2026-10-13-Pashov-Skills/dca-contracts-pashov-ai-audit-report-20261013-135445.md).
+- [Provenance and triage input](../../audits/in-house/2026-10-13-Pashov-Skills/README.md).
 - [Fizz report](../../fizz_data/report.md), including its replay results and coverage limits.
 
 Repository instructions and the relaunch status were read for workflow and existing policy.

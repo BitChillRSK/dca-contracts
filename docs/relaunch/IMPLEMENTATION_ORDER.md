@@ -188,6 +188,7 @@ Ask = product questions for that PR only. `Start with R2` means PR 3.
 | R129 | after R128 (merged), before relaunch deploy | decided 2026-12-01: stop purchases on a pair with a confirmed issuer shortfall (Kann fix review: revoke a compromised swapper in its own Safe transaction, two NatSpec corrections, two guide and runbook notes; [spec](./R129-kann-fix-review.md)) |
 | R130 | after R129 (#206, merged) | none (first-party interface documentation; comments only; [spec](./R130-interface-natspec.md)) |
 | R131 | after R130 (#207, merged) | none (publish the Kann Audits report under `audits/manual/`; documents only; [spec](./R131-kann-report.md)) |
+| R132 | after R131 (#208, merged) | none (file the audit reports under `independent/`, `in-house/` and `v1/`; documents only; [spec](./R132-audit-folders.md)) |
 
 ### PR 1 - R23 toolchain and dependency baseline
 
