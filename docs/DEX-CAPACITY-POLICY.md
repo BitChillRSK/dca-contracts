@@ -72,7 +72,8 @@ cannot change them:
 
 So a purchase that meets the standard can still be further below the oracle price. With the figures
 below, a USDRIF purchase at the 0.75% limit would get about 1.45% less rBTC than the oracle price
-implies, before BitChill's fee. Users see the premium and the discount before they deposit.
+implies, before BitChill's fee: 0.75% in pool fees and impact, plus the 0.19% premium and the 0.52%
+discount. Users see the premium and the discount before they deposit.
 
 ## Market measurements at block 9,406,075
 
@@ -105,13 +106,19 @@ limits.
 
 Almost all of the impact comes from the USDT0/WRBTC pool.
 
-**Weekly capacity at that block.** Under the 0.5% admission limit, a single group could take about
-USD 1,400 a week if it were USDT0, or about USD 1,100 if it were USDRIF, whose fees are higher. These
-are the figures behind the USD 1,000–1,500 in the proposal. One coin split across both routes fits less
-than in one group, because each group also pays for the impact of the groups before it. For example,
-USDT0 purchases split evenly between idle and yield mode fit up to about USD 950 in total. These are
-measurements at that block, not caps: capacity can grow as pool liquidity improves. At that block,
-small purchases met the standard.
+**Weekly capacity at that block.** Under the 0.5% admission limit, a week's purchases could total
+about USD 1,400 if they were all USDT0 on one route, or about USD 1,100 if they were all USDRIF on one
+route, whose fees are higher. These are the figures behind the USD 1,000–1,500 in the proposal.
+
+A week with more than one group fits less. The limit applies to each group separately, and each group's
+swap starts at the price the groups before it left in the shared USDT0/WRBTC pool. So a later group pays
+for the impact of the earlier ones as well as its own. At that block, for example:
+
+- USD 400 of USDRIF, then USD 600 of USDT0: costs of about 0.41% and 0.49%, USD 1,000 in total.
+- USDT0 split evenly between idle and yield mode: about USD 950 in total.
+
+These are measurements at that block, not caps: capacity can grow as pool liquidity improves. At that
+block, small purchases met the standard.
 
 ## How schedules are admitted, queued and placed
 
@@ -133,9 +140,11 @@ purchase.
 **Changes.**
 
 - A lower purchase amount keeps the schedule's place and frees capacity at once.
-- A higher purchase amount is tested like a new request. If it fits, the schedule's place in the order
-  moves to the time of the increase. If it does not fit, the whole schedule waits, not just the
-  increase: the contract buys the stored amount, so the keeper cannot buy only the old amount.
+- A higher purchase amount is tested like a new request. If it fits, the schedule counts as a request
+  made at the time of the increase: if the keeper must leave out the newest requests (see Execution),
+  it goes before schedules that are older than the increase. If it does not fit, the whole schedule
+  waits in the queue, not just the increase: the contract buys the stored amount, so the keeper cannot
+  buy only the old amount.
 - A period change that adds new purchase weeks is tested the same way.
 - Changes made directly on the contract, without the app, follow the same rules.
 - A USDRIF or USDT0 schedule with a period other than 1, 2 or 4 weeks, which can only be set directly on
@@ -162,7 +171,9 @@ groups meet 0.75%. It does not split the batch.
 The keeper also sets each group's minimum rBTC output so that a purchase costing more than 0.75%
 against the pools' price at the quote block cannot succeed. If the pool has moved by the time the
 transaction is mined and a purchase would cost more, the whole transaction reverts. That includes
-DOC purchases in the same transaction: nothing is bought for anyone, and no funds move.
+DOC purchases in the same transaction: nothing is bought for anyone, and no funds move. Because the
+keeper quotes just before sending, this happens only if another trade moves the pools in between. The
+keeper then tries again with new quotes.
 
 **Purchases that are left out.** If liquidity falls so far that a group's quoted cost would pass 0.75%,
 the newest requests are left out first, and the purchases that go out still meet 0.75%.
@@ -182,8 +193,8 @@ The controls set capacity from a probe that only reads prices. It cannot send tr
 funds.
 
 - It quotes each pool separately, at a range of purchase sizes, at blocks that are final.
-- Each sample is measured against the pool's own price at that block, so BTC price moves do not change
-  the result.
+- Each sample is compared with the pool's own price at the same block. It therefore measures only price
+  impact: a change in the BTC price between samples does not affect it.
 - Capacity uses a conservative value: medians over about a day, and the lowest of those over about a
   week. A lasting fall in liquidity shows within about a day. A rise must hold for about a week before
   it adds capacity. This makes it hard for a short spike in liquidity, or a pool moved on purpose, to
@@ -227,8 +238,8 @@ an incident at the lending venue. It is not used to manage capacity: admission a
 ## What users see before they deposit
 
 - The pool premium against the oracle, and the USDRIF discount against USDT0.
-- Whether a new schedule or a change fits current capacity, checked before the user signs. If it does
-  not fit, the app says so. The user can still go ahead, after confirming that the schedule will wait
+- Whether a new schedule, a higher amount or a period change fits current capacity, checked before the
+  user signs. If it does not fit, the app says so. The user can still go ahead, after confirming that the schedule will wait
   in the queue.
 
 After that, the app shows each schedule's status (admitted or waiting), the date of its first purchase
@@ -252,8 +263,9 @@ a pool cannot take even a minimum purchase (USD 25) within the standard, that co
 market reasons.
 
 **What is private.** The keeper and the data service are private, like the rest of BitChill's
-off-chain code. Deposits, purchases and their prices are on chain. The controls are tested and
-reviewed, not audited.
+off-chain code. Deposits, purchases and their prices are on chain. The controls are new off-chain code
+and are not part of the smart-contract audit. They may need fixes after USDRIF and USDT0 open. Until a
+fix is in, the on-chain floor still applies to every purchase.
 
 ## Code references
 
