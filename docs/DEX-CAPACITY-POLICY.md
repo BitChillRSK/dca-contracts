@@ -136,8 +136,7 @@ schedule that fits. A large schedule at the front does not block smaller ones be
 longer than they do. There is no set waiting time: a schedule is admitted only when there is capacity.
 
 **Placement.** A new 2- or 4-week schedule is placed in the earliest week, from the next one, where its
-whole purchase pattern fits. A weekly schedule uses every week. The app shows the date of the first
-purchase.
+whole purchase pattern fits. A weekly schedule uses every week.
 
 **Changes.**
 
@@ -242,17 +241,8 @@ an incident at the lending venue. It is not used to manage capacity: admission a
 
 ## What users see before they deposit
 
-- The pool premium against the oracle, and the USDRIF discount against USDT0.
-- Whether a new schedule, a higher amount or a period change fits current capacity, checked before the
-  user signs. If it does not fit, the app says so. The user can still go ahead, after confirming that
-  the schedule will wait in the queue.
-- For a higher amount that fits, a warning that the schedule will count as a new request from the time
-  of the increase. For a higher amount on a schedule that is already waiting, a warning that it will
-  take a new queue place from the time of the increase (see Changes).
-
-After that, the app shows each schedule's status (admitted or waiting), the date of its first purchase
-once it is placed, and, for a waiting schedule, its place in the queue. The check before signing is not
-final: if another request takes the capacity first, the schedule waits in the queue.
+Before depositing, users see the pool premium against the oracle and the USDRIF discount against
+USDT0. After that, the app shows whether each schedule is admitted or waiting.
 
 ## Reporting, tests and opening
 
@@ -271,9 +261,10 @@ a pool cannot take even a minimum purchase (USD 25) within the standard, that co
 market reasons.
 
 **What is private.** The keeper and the data service are private, like the rest of BitChill's
-off-chain code. Deposits, purchases and their prices are on chain. The controls are tested before
-opening and are not part of the smart-contract audit. They may need fixes after USDRIF and USDT0 open.
-The on-chain floor applies to every purchase in any case.
+off-chain code. Deposits, purchases and their prices are on chain. The on-chain floor applies to every
+purchase, whatever the controls do. The controls are tested and reviewed before USDRIF and USDT0 open,
+but they are not part of the smart-contract audit. Like any new software, they may be adjusted after
+opening.
 
 ## Code references
 
