@@ -17,7 +17,7 @@ replaces.
 | 2026-10-13 | [Pashov skills](https://github.com/pashov/skills) solidity-auditor by Pashov Audit Group | Automated (AI) | Relaunch at `d5c09c32` on `refactor/r115-drop-single-rbtc-withdraw`; `src/` without `src/tropykus-legacy/`, and the deploy scripts | 2 findings (confidence 75), 28 leads; owner-approved [dispositions](../docs/relaunch/PASHOV_TRIAGE_DECISIONS.md) | [report](./in-house/2026-10-13-Pashov-Skills/dca-contracts-pashov-ai-audit-report-20261013-135445.md) · [provenance and triage notes](./in-house/2026-10-13-Pashov-Skills/README.md) |
 | 2026-10-16 | [Pashov skills](https://github.com/pashov/skills) X-Ray | Automated (AI) pre-audit map | Same `src/` as the 2026-10-13 scan | No findings; invariants, entry points and threat model | [X-Ray](./in-house/2026-10-13-Pashov-Skills/x-ray/x-ray.md) · [notes](./in-house/2026-10-13-Pashov-Skills/README.md#x-ray) |
 | 2026-10-17 | [Pashov skills](https://github.com/pashov/skills) Fizz | Automated (AI-written fuzzing suite, Medusa) | Same `src/` as the 2026-10-13 scan | 106 properties; 0 SHOULD-HOLD failures, 2 EXPLORATORY for review | [report](../fizz_data/report.md) · [properties](../PROPERTIES.md) · [notes](./in-house/2026-10-13-Pashov-Skills/README.md#fizz) |
-| November 2026 | Kann Audits | Manual, with a review of the fixes | Relaunch at `a229ea3b`: the 17 relaunch implementation files under `src/`, without the interfaces or the legacy handlers; fixes reviewed through `8cf01e68` | 6 Low, 30 Info; 22 fixed, 14 acknowledged | [PDF](./independent/2026-12-01-Kann-Audits.pdf); fixes in [R121](../docs/relaunch/R121-kann-audit-followups.md)–[R129](../docs/relaunch/R129-kann-fix-review.md) |
+| November 2026 | Kann Audits | Manual, with a review of the fixes | Relaunch at `a229ea3b`: the 17 relaunch implementation files under `src/`, without the interfaces or the legacy handlers; fixes reviewed through `8cf01e68` | 6 Low, 30 Info; 22 fixed, 14 acknowledged | [PDF](./independent/2026-12-02-Kann-Audits.pdf); fixes in [R121](../docs/relaunch/R121-kann-audit-followups.md)–[R129](../docs/relaunch/R129-kann-fix-review.md) |
 
 
 ## 2025 manual reviews
@@ -90,7 +90,7 @@ reviewed BitChill's fixes from 25 November to 1 December. The scope was the 17 r
 files under `src/` (1,531 nSLOC). The interfaces and the legacy handlers in `src/sovryn-legacy/` and
 `src/tropykus-legacy/` were not in scope.
 [R130](../docs/relaunch/R130-interface-natspec.md) checks their documentation against the fixed code.
-The [report](./independent/2026-12-01-Kann-Audits.pdf) names `c53ca0e9` as the
+The [report](./independent/2026-12-02-Kann-Audits.pdf) names `c53ca0e9` as the
 audited commit. Its in-scope files are identical to `a229ea3b`, the commit the specs cite. The final
 commit is `8cf01e68`.
 
