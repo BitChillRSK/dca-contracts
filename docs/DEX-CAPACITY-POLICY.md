@@ -106,10 +106,9 @@ Almost all of the impact comes from the USDT0/WRBTC pool.
 
 **Weekly capacity at that block.** Under the 0.5% admission limit, a single group could take about
 USD 1,400 a week if it were USDT0, or about USD 1,100 if it were USDRIF, whose fees are higher. These
-are the figures behind the USD 1,000–1,500 in the proposal. For the same coins, purchases spread over
-several groups fit less than one group would, because each group also pays for the impact of the
-groups before it. For example, USDT0
-purchases split evenly between idle and yield mode fit up to about USD 950 in total. These are
+are the figures behind the USD 1,000–1,500 in the proposal. One coin split across both routes fits less
+than in one group, because each group also pays for the impact of the groups before it. For example,
+USDT0 purchases split evenly between idle and yield mode fit up to about USD 950 in total. These are
 measurements at that block, not caps: capacity can grow as pool liquidity improves. At that block,
 small purchases met the standard.
 
@@ -229,11 +228,10 @@ an incident at the lending venue. It is not used to manage capacity: admission a
 - Whether a new schedule or a change fits current capacity, checked before the user signs. If it does
   not fit, the app says so. The user can still go ahead, after confirming that the schedule will wait
   in the queue.
-- For a schedule that fits, the expected date of the first purchase. It is confirmed once admission is
-  final; if another request takes the capacity first, the schedule waits in the queue.
 
-After that, the app shows each schedule's status (admitted or waiting) and, for a waiting schedule, its
-place in the queue.
+After that, the app shows each schedule's status (admitted or waiting), the date of its first purchase
+once it is placed, and, for a waiting schedule, its place in the queue. The check before signing is not
+final: if another request takes the capacity first, the schedule waits in the queue.
 
 ## Reporting, tests and opening
 
