@@ -48,13 +48,13 @@ creation open, and protect the quoted execution rate against actual input change
 excluded all Sovryn integration from the initial release. A Sovryn handler can be deployed later;
 its unresolved integration risks remain conditions for that future review. The owner also excluded
 the alternate USDRIF → USDT → WRBTC path from the launch allowlist, retaining the primary path
-through USDT0. [R117](../../docs/relaunch/R117-pashov-mitigations.md) now implements the selected
+through USDT0. [R117](../../../docs/relaunch/R117-pashov-mitigations.md) now implements the selected
 quote protection and deployment exclusions in PR #186 (which replaces #184), with regression tests. The notes below are scan input, not decisions. The separate
-[disposition register](../../docs/relaunch/PASHOV_TRIAGE_DECISIONS.md) covers both findings, all 28
+[disposition register](../../../docs/relaunch/PASHOV_TRIAGE_DECISIONS.md) covers both findings, all 28
 leads, and the Fizz follow-ups. It distinguishes confirmed policy, recommendations, existing
 policy, and open verification conditions. The owner approved PR #184 and consumer publication on 2026-10-21.
 All five consumer issues now contain the final requirements, linked from R117, with implementation gates before relaunch.
-[R118](../../docs/relaunch/R118-pashov-optional-hardening.md) implements three of the four deferred hardening leads (L06, L14, L17) in PR #187 and records L25 as a dependency assumption.
+[R118](../../../docs/relaunch/R118-pashov-optional-hardening.md) implements three of the four deferred hardening leads (L06, L14, L17) in PR #187 and records L25 as a dependency assumption.
 The generated report remains unchanged.
 
 ## Notes for triage
@@ -63,7 +63,7 @@ The generated report remains unchanged.
 
 All three passes raised it, and up to 8 agents in one pass. A pass 3 agent priced an extra loss of
 about 100 USDRIF on a 5,000 USDRIF batch. Purchases do not need a live window
-([`AUDIT_GUIDE.md`](../../AUDIT_GUIDE.md) line 226). `depositToken` and `createDcaSchedule` do not
+([`AUDIT_GUIDE.md`](../../../AUDIT_GUIDE.md) line 226). `depositToken` and `createDcaSchedule` do not
 have `whenUserMutationsAllowed`, so a lending row can grow after the quote. The report gives two
 fixes. Fix A adds `maxStablecoinIn` to `Batch`. Fix B checks a price per token instead of an absolute
 minimum. The window note below also makes this finding smaller.
@@ -84,7 +84,7 @@ lending shares that a short row then spends. The simple fix is to add the modifi
 Without a lending loss the effect is rounding dust. Fizz reproduced that case: a 1-wei
 `depositToken` inside a live window made a planned LayerBank batch burn one share more than
 planned (property SP-64, `test_repro_adv_protectedBatchScenario` in
-[`test/fizz/FoundryTester.sol`](../../test/fizz/FoundryTester.sol)).
+[`test/fizz/FoundryTester.sol`](../../../test/fizz/FoundryTester.sol)).
 
 ### LayerBank round-up burns
 
@@ -93,7 +93,7 @@ purchases. A user who exits to re-enter a new handler can also see a revert. Sim
 revert rate at 50% just above index 1.0 RAY, 47.6% at 1.05, 39.8% at 1.2 and 25% at 1.5. The call
 fails closed, and no funds are lost. A retry with another amount, or after the index changes, can
 succeed. Under a round-up burn the floor amount alone is exact, so a replacement handler only drops
-the `+ 1`. [`src/layerbank/README.md`](../../src/layerbank/README.md) already documents this risk under
+the `+ 1`. [`src/layerbank/README.md`](../../../src/layerbank/README.md) already documents this risk under
 "Burn rounding" and says that exits may need retries across index updates. It could also mention a
 retry with another amount.
 
@@ -126,7 +126,7 @@ retry with another amount.
   The lead adds the downward case: a 3% USDRIF depeg stops USDRIF purchases until the owner lowers
   the floor.
 - The swapper revoke lead matches the "Compromised swapper" procedure in
-  [`docs/relaunch/CUTOVER_RUNBOOK.md`](../../docs/relaunch/CUTOVER_RUNBOOK.md#compromised-swapper).
+  [`docs/relaunch/CUTOVER_RUNBOOK.md`](../../../docs/relaunch/CUTOVER_RUNBOOK.md#compromised-swapper).
 - The back-to-back protected window lead is a risk that `AUDIT_GUIDE.md` and `AGENTS.md`
   invariant 10 accept.
 
@@ -157,18 +157,18 @@ Pashov Audit Group.
 - **Method.** Automatic mode. Opus subagents ran one at a time: 5 property-discovery agents and a
   synthesizer at high effort, then 2 implementers and a report writer at default effort. Tools:
   Foundry 1.7.1 and Medusa 1.5.1. Echidna 2.3.3 was installed but not run.
-- **Harness.** [`test/fizz/`](../../test/fizz/) deploys one `DcaManager` and one `OperationsAdmin`
+- **Harness.** [`test/fizz/`](../../../test/fizz/) deploys one `DcaManager` and one `OperationsAdmin`
   with five routes: DOC idle, LayerBank and Sovryn on Money on Chain, and USDRIF idle and LayerBank on
   Uniswap with the oracle floor. Every venue is a local mock. The Sovryn iToken mock can lose value
   and charge an exit fee. `SovrynHandlerDex` is not deployed.
-- **Properties.** [`PROPERTIES.md`](../../PROPERTIES.md) lists 106 properties: 29 global and 77
+- **Properties.** [`PROPERTIES.md`](../../../PROPERTIES.md) lists 106 properties: 29 global and 77
   checked after specific calls. 83 are SHOULD-HOLD, so a violation is a bug. 23 are EXPLORATORY, so a
   violation needs human review. All 106 are implemented.
 - **Campaign.** One Medusa run: 10 workers, 8 min 25 s, 501,776 calls (it stopped at the 500,000
   call limit), 15,301 branches. Line coverage of the deployed in-scope contracts is 85% to 100%.
 
 No SHOULD-HOLD property failed. Two EXPLORATORY properties failed, and each has a Foundry test in
-[`test/fizz/FoundryTester.sol`](../../test/fizz/FoundryTester.sol) that replays the fuzzer's
+[`test/fizz/FoundryTester.sol`](../../../test/fizz/FoundryTester.sol) that replays the fuzzer's
 sequence:
 
 - **SP-64**, `test_repro_adv_protectedBatchScenario`. A deposit inside a protected window made the
@@ -186,8 +186,8 @@ Limits of this run:
 - The run was short. The report recommends a run of 4 hours or more, then 24 hours before release,
   and an Echidna pass.
 
-[`fizz_data/report.md`](../../fizz_data/report.md) has the full results, coverage per contract, and
-next steps. [`fizz_data/property-plan.md`](../../fizz_data/property-plan.md) gives each property's
+[`fizz_data/report.md`](../../../fizz_data/report.md) has the full results, coverage per contract, and
+next steps. [`fizz_data/property-plan.md`](../../../fizz_data/property-plan.md) gives each property's
 source and reasoning. The rest of `fizz_data/` is the generator's record of this run: its ABI inventory and entry-point
 selection describe the scanned `src/` and do not follow later ABI changes, so a new harness
 generation starts from a fresh discovery. The Medusa corpus, the coverage HTML and the compile caches

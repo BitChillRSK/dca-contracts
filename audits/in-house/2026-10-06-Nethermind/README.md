@@ -55,7 +55,7 @@ fail the exact-share-consumption check. The clamp does not relax that check. Ope
 
 ## Regression evidence
 
-[`NethermindAuditFindings.t.sol`](../../test/ai-generated/audit/NethermindAuditFindings.t.sol) retains all
+[`NethermindAuditFindings.t.sol`](../../../test/ai-generated/audit/NethermindAuditFindings.t.sol) retains all
 nine rounding scenarios: principal and interest withdrawals, paused sibling schedules and deletion,
 partial-withdrawal fuzzing, fresh half-up deposits, flat-index final ticks, a short row beside a healthy
 buyer, repeated buyers, and repeated rows with one wei of fresh interest. Successful purchases debit
@@ -117,7 +117,7 @@ The test demonstrates this conditional exposure with an official idle handler de
 It does not demonstrate a bypass of the owner check or access to correctly bound handlers.
 
 **Decision:** keep trusted governance and add exact checks to the
-[cutover procedure](../../docs/relaunch/CUTOVER_RUNBOOK.md).
+[cutover procedure](../../../docs/relaunch/CUTOVER_RUNBOOK.md).
 Operators must verify `handler.i_dcaManager() == deployedDcaManager`, `handler.i_stablecoin() == token`,
 and the handler's verified code against the released artifact and constructor arguments.
 They must also verify `dcaManager.i_operationsAdmin() == operationsAdmin`.
@@ -134,7 +134,7 @@ No canonical-manager storage or new registry ABI is added.
 
 The original report remains byte-identical. Exact gate commands, final results, ABI comparison, and
 reproduced Rootstock-priced gas measurements from the reviewer-derived harness appear in
-[R114](../../docs/relaunch/R114-nethermind-audit-followups.md) and PR 181.
+[R114](../../../docs/relaunch/R114-nethermind-audit-followups.md) and PR 181.
 Local mocks prove behavior; fork tests check live lending integration on Anvil/revm.
 These tests do not constitute a new external audit.
 

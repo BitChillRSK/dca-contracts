@@ -35,7 +35,7 @@ interest into a schedule's principal without moving cash).
   `test/fizz/Properties.sol`, `test/fizz/handlers/{Handlers,DcaManagerHandler,OperationsAdminHandler,LayerBankHandlerDexHandler,EnvironmentHandler}.sol`,
   `test/fizz/mocks/FizzIToken.sol`. Mocks reused from the repo: `test/mocks/{MockStablecoin,MockMocProxy,MockMocOracle,MockWrbtcToken,MockSwapRouter02,MockLayerBank}.sol`.
 - Earlier AI scan of this code (2 findings, 28 leads; unconfirmed):
-  `audits/2026-10-13-Pashov-Skills/dca-contracts-pashov-ai-audit-report-20261013-135445.md`.
+  `audits/in-house/2026-10-13-Pashov-Skills/dca-contracts-pashov-ai-audit-report-20261013-135445.md`.
 - Existing Foundry invariant suites (do not duplicate blindly; they cover narrower fixtures):
   `test/ai-generated/fuzz/README_INVARIANTS.md`.
 
