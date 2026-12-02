@@ -73,7 +73,8 @@ cannot change them:
 So a purchase that meets the standard can still be further below the oracle price. With the figures
 below, a USDRIF purchase at the 0.75% limit would get about 1.45% less rBTC than the oracle price
 implies, before BitChill's fee. That combines 0.75% in pool fees and impact, the 0.19% premium and the
-0.52% discount, which compound rather than add. Users see the premium and the discount before they deposit.
+0.52% discount, which compound rather than add. Users see the premium and the discount before they
+deposit.
 
 ## Market measurements at block 9,406,075
 
@@ -246,7 +247,8 @@ an incident at the lending venue. It is not used to manage capacity: admission a
   user signs. If it does not fit, the app says so. The user can still go ahead, after confirming that
   the schedule will wait in the queue.
 - For a higher amount that fits, a warning that the schedule will count as a new request from the time
-  of the increase (see Changes).
+  of the increase. For a higher amount on a schedule that is already waiting, a warning that it will
+  take a new queue place from the time of the increase (see Changes).
 
 After that, the app shows each schedule's status (admitted or waiting), the date of its first purchase
 once it is placed, and, for a waiting schedule, its place in the queue. The check before signing is not
@@ -269,9 +271,9 @@ a pool cannot take even a minimum purchase (USD 25) within the standard, that co
 market reasons.
 
 **What is private.** The keeper and the data service are private, like the rest of BitChill's
-off-chain code. Deposits, purchases and their prices are on chain. The controls are new off-chain code
-and are not part of the smart-contract audit. They may need fixes after USDRIF and USDT0 open. The
-on-chain floor applies to every purchase in any case.
+off-chain code. Deposits, purchases and their prices are on chain. The controls are tested before
+opening and are not part of the smart-contract audit. They may need fixes after USDRIF and USDT0 open.
+The on-chain floor applies to every purchase in any case.
 
 ## Code references
 
