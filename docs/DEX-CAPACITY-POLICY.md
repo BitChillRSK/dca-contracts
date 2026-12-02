@@ -44,14 +44,15 @@ Both coins therefore share one USDT0/WRBTC pool. Capacity belongs to that pool, 
 
 The keeper buys for all due schedules together, once a week, normally in one transaction. Batching is
 what keeps gas low enough for small purchases. But a large batch moves a thin pool, and every user in
-the batch gets the same, worse price. BitChill does not split a batch into several transactions to get
+it shares the worse price. BitChill does not split a batch into several transactions to get
 a better price. Instead, the controls limit how much purchase volume is admitted into each week's
 batch.
 
 ## The standard
 
 The standard measures the **cost of a purchase in the pools**: pool fees plus price impact, across
-every pool the purchase goes through, against the pools' own price just before the purchase.
+every pool the purchase goes through, against the pools' own price before the weekly transaction. A
+group later in the transaction therefore also pays for the impact of the groups before it.
 
 - **Admission limit: 0.5%.** A schedule is admitted only if every projected weekly purchase of its pool
   stays under 0.5% in pool fees plus price impact. Schedules that do not fit are queued.
@@ -103,11 +104,13 @@ limits.
 
 Almost all of the impact comes from the USDT0/WRBTC pool.
 
-**Weekly capacity at that block.** Under the 0.5% admission limit, the shared pool could take about
-USD 1,400 of purchases a week if they were all USDT0, and about USD 1,100 if they were all USDRIF,
-whose fees are higher. That is within the USD 1,000–1,500 of combined weekly purchases the proposal
-gives. It is a measurement at that block, not a cap: capacity can grow as pool liquidity improves. At
-that block, small purchases met the standard.
+**Weekly capacity at that block.** Under the 0.5% admission limit, a single group could take about
+USD 1,400 a week if it were USDT0, or about USD 1,100 if it were USDRIF, whose fees are higher. These
+are the figures behind the USD 1,000–1,500 in the proposal. Spread over several groups, the pool takes
+less, because each group also pays for the impact of the groups before it. For example, USDT0
+purchases split evenly between idle and yield mode fit up to about USD 950 in total. These are
+measurements at that block, not caps: capacity can grow as pool liquidity improves. At that block,
+small purchases met the standard.
 
 ## How schedules are admitted, queued and placed
 
@@ -198,9 +201,9 @@ on-chain floor, or it reverts.
   for the input. It assumes 1 USDRIF = 1 USDT0 = 1 USD, so if either coin trades far enough below one
   dollar, its purchases revert rather than buy at that price. If the oracle reports its price as not
   valid, the purchase reverts.
-- **Launch value and bound.** The floor is 97% at launch, so a purchase can get at most 3% less rBTC than
-  the oracle implies. The owner can change it, but never below 95%, a constant in the code, or above
-  100%.
+- **Launch value and bound.** The floor is 97% at launch, so a swap can return at most 3% less rBTC than
+  the oracle implies, before BitChill's fee. The owner can change it, but never below 95%, a constant in
+  the code, or above 100%.
 - **The oracle.** The owner can replace the oracle in one transaction. That change is not bounded in
   code. Planned changes to this oracle get 14 days' notice. If the current oracle fails or becomes
   unsafe, it may be replaced without notice, and the reason and the old and new oracle addresses are
@@ -216,16 +219,16 @@ The owner can pause new deposits for one coin on one route. The pause blocks onl
 deposits. Purchases, schedule changes and withdrawals continue.
 
 The USDRIF and USDT0 contracts are deployed at relaunch, but the app does not offer deposits in them
-until their controls are in. After they open, the deposit pause is an emergency brake, for example for an incident
-at the lending venue. It is not used to manage capacity: admission and the queue do that.
+until their controls are in. After they open, the deposit pause is an emergency brake, for example for
+an incident at the lending venue. It is not used to manage capacity: admission and the queue do that.
 
 ## What users see before they deposit
 
-- The pool premium and the USDRIF discount against the oracle.
+- The pool premium against the oracle, and the USDRIF discount against USDT0.
 - Whether a new schedule or a change fits current capacity, checked before the user signs. If it does
   not fit, the app says so. The user can still go ahead, after confirming that the schedule will wait
   in the queue.
-- The date of the first purchase.
+- For a schedule that fits, the date of the first purchase.
 
 After that, the app shows each schedule's status (admitted or waiting) and, for a waiting schedule, its
 place in the queue.
@@ -236,7 +239,7 @@ place in the queue.
 purchases they rejected. They also summarise keeper exclusions: batch date, mode, reason, and whether the
 purchase went out in a later batch. Admission decisions happen off chain, so these counts come from
 BitChill, not from the blockchain. Every executed purchase and its price are on chain, so anyone can
-check purchases against the standard.
+compare what each purchase cost with the pools' prices.
 
 **Acceptance-test results** for the controls are published before USDRIF and USDT0 open for deposits.
 Milestone 4 requires both coins to be open by day 90 after relaunch, with the controls running and
