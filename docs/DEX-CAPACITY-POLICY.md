@@ -143,8 +143,8 @@ purchase.
 - A paused schedule keeps its capacity until its next purchase week. If it is resumed before then, it
   joins that purchase as normal. A resume made only minutes before the purchase may not be final when
   the keeper runs; that purchase is then left out, like any other (see Execution). If it is still
-  paused at that week, or its balance cannot cover a purchase, it gives up its capacity. When it can buy again, it goes through admission like a new
-  request and may wait in the queue.
+  paused at that week, or its balance cannot cover a purchase, it gives up its capacity. When it can
+  buy again, it goes through admission like a new request and may wait in the queue.
 
 A schedule that waits keeps its funds, and the user can withdraw them (in yield mode, subject to the
 lending venue's liquidity).
