@@ -72,8 +72,8 @@ cannot change them:
 
 So a purchase that meets the standard can still be further below the oracle price. With the figures
 below, a USDRIF purchase at the 0.75% limit would get about 1.45% less rBTC than the oracle price
-implies, before BitChill's fee: 0.75% in pool fees and impact, plus the 0.19% premium and the 0.52%
-discount. Users see the premium and the discount before they deposit.
+implies, before BitChill's fee. That combines 0.75% in pool fees and impact, the 0.19% premium and the
+0.52% discount, which compound rather than add. Users see the premium and the discount before they deposit.
 
 ## Market measurements at block 9,406,075
 
@@ -110,9 +110,10 @@ Almost all of the impact comes from the USDT0/WRBTC pool.
 about USD 1,400 if they were all USDT0 on one route, or about USD 1,100 if they were all USDRIF on one
 route, whose fees are higher. These are the figures behind the USD 1,000–1,500 in the proposal.
 
-A week with more than one group fits less. The limit applies to each group separately, and each group's
-swap starts at the price the groups before it left in the shared USDT0/WRBTC pool. So a later group pays
-for the impact of the earlier ones as well as its own. At that block, for example:
+With more than one group, how much fits depends on how the week's purchases are split between groups,
+and it is often less. The limit applies to each group separately, and each group's swap starts at the
+price the groups before it left in the shared USDT0/WRBTC pool. So a later group pays for the impact of
+the earlier ones as well as its own. At that block, for example:
 
 - USD 400 of USDRIF, then USD 600 of USDT0: costs of about 0.41% and 0.49%, USD 1,000 in total.
 - USDT0 split evenly between idle and yield mode: about USD 950 in total.
@@ -140,11 +141,12 @@ purchase.
 **Changes.**
 
 - A lower purchase amount keeps the schedule's place and frees capacity at once.
-- A higher purchase amount is tested like a new request. If it fits, the schedule counts as a request
-  made at the time of the increase: if the keeper must leave out the newest requests (see Execution),
-  it goes before schedules that are older than the increase. If it does not fit, the whole schedule
-  waits in the queue, not just the increase: the contract buys the stored amount, so the keeper cannot
-  buy only the old amount.
+- A higher purchase amount is tested like a new request, and the schedule then counts as a request
+  made at the time of the increase. If it fits, it stays admitted, but if the keeper must leave out the
+  newest requests (see Execution), it goes before schedules that are older than the increase. If it
+  does not fit, the whole schedule waits in the queue from that time, not just the increase: the
+  contract buys the stored amount, so the keeper cannot buy only the old amount. A schedule that is
+  already waiting and increases its amount also takes its queue place from the time of the increase.
 - A period change that adds new purchase weeks is tested the same way.
 - Changes made directly on the contract, without the app, follow the same rules.
 - A USDRIF or USDT0 schedule with a period other than 1, 2 or 4 weeks, which can only be set directly on
@@ -172,8 +174,9 @@ The keeper also sets each group's minimum rBTC output so that a purchase costing
 against the pools' price at the quote block cannot succeed. If the pool has moved by the time the
 transaction is mined and a purchase would cost more, the whole transaction reverts. That includes
 DOC purchases in the same transaction: nothing is bought for anyone, and no funds move. Because the
-keeper quotes just before sending, this happens only if another trade moves the pools in between. The
-keeper then tries again with new quotes.
+keeper quotes just before sending, this happens only if the pools change in between, through another
+trade or a withdrawal of liquidity. The keeper treats a revert as a failed run and normally tries again
+with new quotes.
 
 **Purchases that are left out.** If liquidity falls so far that a group's quoted cost would pass 0.75%,
 the newest requests are left out first, and the purchases that go out still meet 0.75%.
@@ -193,8 +196,9 @@ The controls set capacity from a probe that only reads prices. It cannot send tr
 funds.
 
 - It quotes each pool separately, at a range of purchase sizes, at blocks that are final.
-- Each sample is compared with the pool's own price at the same block. It therefore measures only price
-  impact: a change in the BTC price between samples does not affect it.
+- Each sample is compared with the pool's own price at the same block. It therefore measures only what
+  a purchase costs in that pool, fees and price impact: a change in the BTC price between samples does
+  not affect it.
 - Capacity uses a conservative value: medians over about a day, and the lowest of those over about a
   week. A lasting fall in liquidity shows within about a day. A rise must hold for about a week before
   it adds capacity. This makes it hard for a short spike in liquidity, or a pool moved on purpose, to
@@ -266,8 +270,8 @@ market reasons.
 
 **What is private.** The keeper and the data service are private, like the rest of BitChill's
 off-chain code. Deposits, purchases and their prices are on chain. The controls are new off-chain code
-and are not part of the smart-contract audit. They may need fixes after USDRIF and USDT0 open. Until a
-fix is in, the on-chain floor still applies to every purchase.
+and are not part of the smart-contract audit. They may need fixes after USDRIF and USDT0 open. The
+on-chain floor applies to every purchase in any case.
 
 ## Code references
 
