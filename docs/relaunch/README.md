@@ -72,7 +72,7 @@ decided against). No further re-judgement PRs.
 
 ## Status
 
-- Implemented; open for review: [R132-audit-folders.md](./R132-audit-folders.md), assigned on 2026-12-02, from `main` at `5504f2b1`. Files the audit reports by who performed the review: `independent/`, `in-house/` and `v1/`. Documents only. Next unassigned: none.
+- Implemented; open for review: [R132-audit-folders.md](./R132-audit-folders.md), assigned on 2026-12-02, GitHub [#209](https://github.com/BitChillRSK/dca-contracts/pull/209), from `main` at `5504f2b1`. Docs site: [docs#17](https://github.com/BitChillRSK/docs/issues/17). Files the audit reports by who performed the review: `independent/`, `in-house/` and `v1/`. Documents only. Next unassigned: none.
 - Merged: [R131-kann-report.md](./R131-kann-report.md), GitHub [#208](https://github.com/BitChillRSK/dca-contracts/pull/208).
 - Merged: [R130-interface-natspec.md](./R130-interface-natspec.md), GitHub [#207](https://github.com/BitChillRSK/dca-contracts/pull/207).
 - Merged: [R129-kann-fix-review.md](./R129-kann-fix-review.md), GitHub [#206](https://github.com/BitChillRSK/dca-contracts/pull/206).

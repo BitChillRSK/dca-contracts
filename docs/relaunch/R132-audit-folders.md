@@ -1,6 +1,6 @@
 # R132 — File audit reports by who performed the review
 
-Status: **implemented** · Assigned: yes (2026-12-02) · Optional/further-review: no
+Status: **implemented; [PR #209](https://github.com/BitChillRSK/dca-contracts/pull/209) open** · Assigned: yes (2026-12-02) · Optional/further-review: no
 
 Base: `main` at `5504f2b1` (R131, [#208](https://github.com/BitChillRSK/dca-contracts/pull/208), merged).
 
@@ -31,8 +31,8 @@ protocol V1.
   Nethermind and Pashov companion READMEs, `AUDIT_GUIDE.md`, `PASHOV_TRIAGE_DECISIONS.md`, and the
   report path in `fizz_data/invariant-context.md`.
 - [x] `audits/README.md` states what each folder holds.
-- [x] The public docs site links the old 2025 paths and lacks the Kann report: an issue on the docs
-  repository (`AGENTS.md`, **Consumer follow-up**).
+- [x] The public docs site links the old 2025 paths and lacks the Kann report:
+  [docs#17](https://github.com/BitChillRSK/docs/issues/17) (`AGENTS.md`, **Consumer follow-up**).
 
 ## Out of scope
 
@@ -62,4 +62,4 @@ None: only documents move or change (`AGENTS.md`, **Scale the gate to the change
 ## ABI / deploy / cutover impact
 
 None in the contracts. Links to the old paths from outside this repository break; the docs site is
-tracked in its own issue.
+[docs#17](https://github.com/BitChillRSK/docs/issues/17).
