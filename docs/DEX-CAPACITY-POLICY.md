@@ -12,8 +12,8 @@ Operational details of the off-chain controls described here, such as how the pr
 may change if the final implementation requires it. Such changes do not alter the 0.5% and 0.75% limits
 or the reporting and publication commitments in this document.
 
-DOC is not affected. DOC buys rBTC through Money On Chain's redemption at the oracle price, less Money
-On Chain's 0.15% fee, not through a pool. It has no price impact as long as redemption is open.
+The price standard does not apply to DOC. DOC buys rBTC through Money On Chain's redemption at the
+oracle price, less Money On Chain's 0.15% fee, not through a pool. It has no price impact as long as redemption is open.
 
 ## Terms
 
@@ -106,8 +106,9 @@ Almost all of the impact comes from the USDT0/WRBTC pool.
 
 **Weekly capacity at that block.** Under the 0.5% admission limit, a single group could take about
 USD 1,400 a week if it were USDT0, or about USD 1,100 if it were USDRIF, whose fees are higher. These
-are the figures behind the USD 1,000–1,500 in the proposal. Spread over several groups, the pool takes
-less, because each group also pays for the impact of the groups before it. For example, USDT0
+are the figures behind the USD 1,000–1,500 in the proposal. For the same coins, purchases spread over
+several groups fit less than one group would, because each group also pays for the impact of the
+groups before it. For example, USDT0
 purchases split evenly between idle and yield mode fit up to about USD 950 in total. These are
 measurements at that block, not caps: capacity can grow as pool liquidity improves. At that block,
 small purchases met the standard.
@@ -162,8 +163,8 @@ against the pools' price at the quote block cannot succeed. If the pool has move
 transaction is mined and a purchase would cost more, the whole transaction reverts. That includes
 DOC purchases in the same transaction: nothing is bought for anyone, and no funds move.
 
-**Purchases that are left out.** If liquidity falls after admission, the newest requests are left out
-first, and the purchases that go out still meet 0.75%.
+**Purchases that are left out.** If liquidity falls so far that a group's quoted cost would pass 0.75%,
+the newest requests are left out first, and the purchases that go out still meet 0.75%.
 
 - A 2- or 4-week purchase that is left out is moved to a later week that has room before its next due
   date. It is the same single purchase, made later. If no week has room, that purchase is skipped, and
@@ -228,7 +229,8 @@ an incident at the lending venue. It is not used to manage capacity: admission a
 - Whether a new schedule or a change fits current capacity, checked before the user signs. If it does
   not fit, the app says so. The user can still go ahead, after confirming that the schedule will wait
   in the queue.
-- For a schedule that fits, the date of the first purchase.
+- For a schedule that fits, the expected date of the first purchase. It is confirmed once admission is
+  final; if another request takes the capacity first, the schedule waits in the queue.
 
 After that, the app shows each schedule's status (admitted or waiting) and, for a waiting schedule, its
 place in the queue.
