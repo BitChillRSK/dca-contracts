@@ -75,8 +75,9 @@ contract LayerBankLivePoolProbe is Test {
     ///      Fails the fork gate if the live Pool follows. See `src/layerbank/README.md`.
     function test_livePool_withdrawBurnsHalfUpScaledShares() public {
         uint256 supplied = 1000 ether;
-        vm.prank(DOC_HOLDER);
-        IERC20(DOC).transfer(address(this), supplied);
+        // This contract funds its own DOC. `deal` writes the balance of address(this).
+        // DOC_HOLDER can hold nothing at the fork block.
+        deal(DOC, address(this), supplied);
         IERC20(DOC).approve(POOL, supplied);
 
         ILayerBankPool pool = ILayerBankPool(POOL);
@@ -103,8 +104,9 @@ contract LayerBankLivePoolProbe is Test {
     /// @dev The share withdrawal works under either rounding; its tests predict the half-up shares it moves.
     function test_liveAToken_transferMovesHalfUpScaledShares() public {
         uint256 supplied = 1000 ether;
-        vm.prank(DOC_HOLDER);
-        IERC20(DOC).transfer(address(this), supplied);
+        // This contract funds its own DOC. `deal` writes the balance of address(this).
+        // DOC_HOLDER can hold nothing at the fork block.
+        deal(DOC, address(this), supplied);
         IERC20(DOC).approve(POOL, supplied);
 
         ILayerBankPool pool = ILayerBankPool(POOL);
