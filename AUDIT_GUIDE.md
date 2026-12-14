@@ -148,12 +148,13 @@ period. MoC routes have no pool to move. Principal cannot leave to anyone but it
 `revokeSwapper` stops the key opening further windows; a window it already opened expires at its
 recorded unlock block. The Safe sends the revocation as a transaction of its own: batched with a path
 call, the key can make that call revert, and the revocation with it
-([runbook](./docs/relaunch/CUTOVER_RUNBOOK.md#compromised-swapper)). An honest bot that reactivates
-after every failed purchase chains windows the same way, so the operating policy forbids automatic
-reactivation after a venue failure ([R66](./docs/relaunch/R66-batch-row-front-running.md)). This is
-accepted without a mandatory gap between windows: a gap would give users a few open blocks they are
-unlikely to use before the Safe revokes the key, and a loose fill pays the key holder only if they
-also move the pool around the batch.
+([runbook](./docs/relaunch/CUTOVER_RUNBOOK.md#compromised-swapper)). An honest bot that reactivated
+after every failed purchase would chain windows the same way, so under the operating policy the bot
+never opens a window by itself. Only a run started by hand does: it activates at most once and never
+reactivates after a failure ([R66](./docs/relaunch/R66-batch-row-front-running.md)). The contract
+does not enforce this policy. The key risk is accepted without a mandatory gap between windows: a gap
+would give users a few open blocks they are unlikely to use before the Safe revokes the key, and a
+loose fill pays the key holder only if they also move the pool around the batch.
 
 All eight ownable deployments are constructed under the broadcaster EOA, configured, and then propose
 the Safe as pending owner. The Safe must accept each one. Until acceptance, the broadcaster remains
@@ -354,10 +355,12 @@ Other deliberate availability trade-offs:
   the two-deposit cash bound. The fork test completes the user's redemption and checks both balances.
 - Third-party incentive campaigns on a lending market (for example Merkl) are not claimed or
   distributed. Handlers pay out the market's native interest only.
-- The bot must quote, simulate, group rows by handler, respect the protected-window workflow, and retry
-  within the due UTC day when appropriate. Monitoring must track custom errors and the event ABI. A
-  purchase emits no cadence-anchor event: `PurchaseRbtc__RbtcBought` is the purchase signal, and an
-  indexer reads the new anchor from `getDcaSchedule` or recomputes it from the previous one.
+- The bot must quote, simulate, group rows by handler, and retry within the due UTC day when
+  appropriate. It does not open the protected window by itself
+  ([R66](./docs/relaunch/R66-batch-row-front-running.md) records its recovery from a reverting row and
+  the run started by hand that uses the window). Monitoring must track custom errors and the event
+  ABI. A purchase emits no cadence-anchor event: `PurchaseRbtc__RbtcBought` is the purchase signal,
+  and an indexer reads the new anchor from `getDcaSchedule` or recomputes it from the previous one.
 
 ## Earlier reviews and static analysis
 

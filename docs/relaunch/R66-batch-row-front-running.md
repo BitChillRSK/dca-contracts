@@ -11,6 +11,23 @@ failure can keep the guarded user calls blocked indefinitely, since the contract
 block between windows. Reactivation after expiry remains allowed for the hostile-edit case this spec
 was written for, and any automatic activation policy needs its own review. The contract is unchanged.
 
+## Amendment — 2026-12-15
+
+This supersedes what the amendment above and the text below say about when the keeper (the swapper
+bot) uses the window, and records how it recovers without one. The contract is unchanged: batches stay
+all-or-nothing, and an allowlisted swapper may still activate whenever no window is live. What follows
+is keeper policy, which the contract does not enforce.
+
+- Before sending, the keeper reads the rows again. When a gas estimate reverts with an error that
+  names a row, it drops that row and estimates again.
+- After a confirmed reverted send, it reads again, drops the changed rows and sends the rest, with at
+  most two extra transactions per run.
+- It stops when a broadcast is uncertain or a receipt is missing. It alerts the operator.
+- It never opens the protected window by itself, including after repeated hostile edits.
+- The window is used only in a run that an operator starts by hand, typically after such an alert.
+  That run activates at most once, broadcasts no purchase after block `N + 3` (the window is `N` to
+  `N + 4`), and never reactivates after a failure.
+
 ## Objective
 
 Give the swapper a narrowly bounded incident-response mechanism for a malicious schedule owner who
