@@ -176,7 +176,8 @@ transaction is mined and a purchase would cost more, the whole transaction rever
 DOC purchases in the same transaction: nothing is bought for anyone, and no funds move. Because the
 keeper quotes just before sending, this happens only if something changes in between: another trade or
 a withdrawal of liquidity in the pools, or a purchase amount larger than the one quoted. The keeper
-treats a revert as a failed run and normally tries again with new quotes.
+treats a revert as a failed run. In the same run it can send the other groups again on their own, but
+it does not quote a DEX pool again. A retry with new quotes is a new run.
 
 **Purchases that are left out.** If liquidity falls so far that a group's quoted cost would pass 0.75%,
 the newest requests are left out first, and the purchases that go out still meet 0.75%.
