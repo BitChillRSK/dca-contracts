@@ -150,11 +150,13 @@ always reverts.
      `owner()` and `pendingOwner()`. `owner()` must be the Safe and `pendingOwner()` must be the zero
      address. `acceptOwnership()` emits `OwnershipTransferred`, which the event scan below does not
      list.
+   - Choose one confirmed block for this step, after the last accept, and make every read and the event
+     scan below at that block.
    - Read again every value recorded in step 2 except `owner()` and `pendingOwner()`, which change at
      the accepts and are checked above, and the links and identities that step 2 checks
      (`i_operationsAdmin()`, `i_dcaManager()`, `i_stablecoin()`), and compare each with the record made
      before acceptance.
-   - Read the configuration events of all eight contracts, from deployment to the last accept. Point
+   - Read the configuration events of all eight contracts, from deployment to the step 6 block. Point
      reads cannot show an addition that leaves the planned values unchanged: an extra swapper, an extra
      allowlisted path, or an extra route or handler. The events are `OperationsAdmin__RouteRegistered`,
      `OperationsAdmin__HandlerAssigned`, `OperationsAdmin__SwapperAdded`,
@@ -166,12 +168,13 @@ always reverts.
      `DcaManager__MinPurchasePeriodSet`, `DcaManager__MaxSchedulesPerTokenSet`,
      `DcaManager__TokenMinPurchaseAmountSet` and `OwnershipTransferStarted`. Every one must come from
      the deploy script, with its planned arguments, and there must be no other.
-   - The scan window ends at the last accept. Any difference from the step 2 record, any event that the
+   - The scan window ends at the step 6 block, so it also covers anything sent between the last accept
+     and the reads. Any difference from the step 2 record, any event that the
      deploy script did not emit with its planned arguments, or an `owner()` or `pendingOwner()` that is
      not as above, means stop: do not publish addresses and do not enable the keeper. Follow
      **Abort / rollback**. The step 2 record is taken after the script has run. If every scanned event
-     came from the script, the state can therefore differ from the record only through a transaction
-     after the last accept, so this step should normally pass.
+     came from the script, the state at the step 6 block should match the record, so this step should
+     normally pass.
 7. Publish addresses to `front-end`, `swapper-bot`, `data-api`, `bitchill-monitoring`,
    `metrics-dashboard`, and add them to [`ADDRESSES.md`](../../ADDRESSES.md).
 8. Enable bot ticks only after a successful dry-run simulation against the new stack.
@@ -192,14 +195,14 @@ through 4 check the immutable values before the accepts, so that last case shoul
 
 - **A missing accept.** With a clean scan, the Safe may simply not have accepted on some contract:
   `owner()` is still the deploying EOA there and `pendingOwner()` is the Safe. The Safe calls
-  `acceptOwnership()` on those contracts. Repeat step 6, with the scan window ending at the new last
-  accept.
-- **A proposal by the Safe after its last accept.** With a clean scan, `pendingOwner()` can also be
-  non-zero because the Safe itself proposed a new owner after its last accept. The Safe cancels with
+  `acceptOwnership()` on those contracts. Repeat step 6 at a new block after those accepts.
+- **A proposal by the Safe after its last accept.** `pendingOwner()` can also be non-zero because the
+  Safe itself proposed a new owner after its last accept, and the scan shows that proposal as the only
+  unexpected event. The Safe cancels with
   `transferOwnership(address(0))`, which `Ownable2Step` allows, and the team finds out why the Safe made
-  the proposal. Record both Safe transactions with their hashes. Repeat step 6, with the scan window
-  extended to the cancellation: the Safe's proposal and its cancellation are the only events allowed
-  in it beyond the script's. The deploying EOA sends nothing in either
+  the proposal. Record both Safe transactions with their hashes. Repeat step 6 at a new block after the
+  cancellation: the Safe's proposal and its cancellation are the only events allowed beyond the
+  script's. The deploying EOA sends nothing in either
   case.
 - **Anything else: abandon the whole deployment, all eight contracts.** Do not publish or use the old
   addresses. Run **Deploy** again, then **After broadcast** from step 1. This includes, while the deploying EOA is
@@ -209,17 +212,18 @@ through 4 check the immutable values before the accepts, so that last case shoul
   the history, and some changes cannot be undone: a handler assignment is add-only, a registered route
   cannot be removed, and constructor values cannot change. A redeploy at this point costs gas and Safe
   signatures only, plus the notice below if someone has deposited.
-  Before leaving the old addresses, read `getSchedulesCreatedCount()` on the old `DcaManager`. If it is
-  not zero, someone has deposited. From the Safe, pause deposits on every assigned pair of the old
-  stack (`setDepositsPaused`), accepting `OperationsAdmin` first if the Safe is its pending owner. Also
-  revoke every swapper on the old stack (`revokeSwapper` for `INITIAL_SWAPPER` and for any swapper the
-  scan found), so that no one can run purchases or hold the protected window open on it: a swapper can
-  reopen the window and so block most withdrawals. Do not enable the keeper on it. Withdrawals then
-  stay open: no owner function blocks a withdrawal or moves a user's funds. If the Safe cannot own
-  `OperationsAdmin`, the pause and revoke powers stay with the deploying key: announce at once, without
-  waiting for a pause. List
-  the depositors from the `DcaManager__DcaScheduleCreated` events, then announce on the project's
-  channels that the addresses were never in service and that those schedules should be withdrawn.
+  Before leaving the old addresses, stop new deposits first, then count. From the Safe, pause deposits
+  on every assigned pair of the old stack (`setDepositsPaused`), accepting `OperationsAdmin` first if the
+  Safe is its pending owner, and revoke every swapper on it (`revokeSwapper` for `INITIAL_SWAPPER` and
+  for any swapper the scan found), so that no one can run purchases or hold the protected window open:
+  a swapper can reopen the window and so block most withdrawals. Confirm each pause with
+  `areDepositsPaused`. Then read `getSchedulesCreatedCount()` on the old `DcaManager` and the
+  `DcaManager__DcaScheduleCreated` events up to a block after the pauses. If the count is not zero, list
+  the depositors and announce on the project's channels that the addresses were never in service and
+  that those schedules should be withdrawn. Do not enable the keeper on the old stack. Withdrawals stay
+  open: no owner function blocks a withdrawal or moves a user's funds. If the Safe cannot own
+  `OperationsAdmin`, the pause and revoke powers stay with the deploying key: check the count and
+  announce at once, without waiting for a pause.
 - **For each unexpected event, identify its caller** before anything else: the `msg.sender` of the
   call that emitted it, from the decoded call trace (for a Safe transaction, the Safe's execution).
   The transaction's sender is not enough: a Safe signer's EOA submits a Safe transaction, but the

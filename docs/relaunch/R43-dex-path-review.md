@@ -18,7 +18,8 @@ This corrects how section 3 below describes the loss from sandwiching. The contr
   pools' price at its quote block, cannot succeed, and never more than 0.5% below its own quote
   ([execution policy](../DEX-CAPACITY-POLICY.md#execution)). It quotes, and checks the quote against the
   oracle, before sending, and it broadcasts through the public mempool, so it cannot see transaction
-  ordering at inclusion. The contract does not enforce this minimum. The loss normally stops there. When
+  ordering at inclusion. The contract enforces the minimum the keeper supplies, scaled to the actual input, but not the policy
+  behind it. The loss normally stops there. When
   the minimum is stale or looser than the policy intends, value can be taken down to the 97% floor.
 - **The loss is not only a revert.** An account can move a thin pool to just above the batch minimum, let
   the batch execute at that worse price, and reverse its position afterwards (a sandwich). Users receive

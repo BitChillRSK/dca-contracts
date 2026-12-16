@@ -228,8 +228,9 @@ on-chain floor, or it reverts.
   then published.
 
 The floor is a backstop for a missing, stale or hostile keeper minimum. It is not the price standard: a
-purchase can meet a 97% floor and still cost far more than 0.75%. The keeper's minimum enforces the
-standard, but only as off-chain policy: the contract does not enforce it. The keeper quotes and checks
+purchase can meet a 97% floor and still cost far more than 0.75%. The keeper sets its minimum to meet
+the standard. The contract enforces that minimum, scaled to the actual input, but the standard itself
+is off-chain policy: the contract does not check how the minimum was chosen. The keeper quotes and checks
 before sending, through the public mempool, so it cannot see transaction ordering at inclusion.
 An account that moves a pool around the weekly transaction (a sandwich) can make a purchase execute at a
 worse price than the quote, as far down as the minimum the keeper set or, if that minimum is stale or
