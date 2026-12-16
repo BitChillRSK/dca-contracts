@@ -102,7 +102,8 @@ always reverts.
 
 ## After broadcast
 
-1. Copy every address from the script log into the consumer issue / ops sheet.
+1. Copy every address from the script log into the private ops sheet. Consumer issues get them only
+   at step 7.
 2. Verify `dcaManager.i_operationsAdmin()` equals the deployed `OperationsAdmin` address.
    Verify Sovryn route 2 remains unregistered and unassigned.
    Verify the alternate USDRIF → USDT → WRBTC path is not allowlisted on either USDRIF handler.
@@ -175,7 +176,7 @@ always reverts.
      **Abort / rollback**. The step 2 record is taken after the script has run. If every scanned event
      came from the script, the state at the step 6 block should match the record, so this step should
      normally pass.
-7. Publish addresses to `front-end`, `swapper-bot`, `data-api`, `bitchill-monitoring`,
+7. Publish addresses to the consumer issues and to `front-end`, `swapper-bot`, `data-api`, `bitchill-monitoring`,
    `metrics-dashboard`, and add them to [`ADDRESSES.md`](../../ADDRESSES.md).
 8. Enable bot ticks only after a successful dry-run simulation against the new stack.
 
@@ -183,6 +184,8 @@ always reverts.
 
 Immutable contracts: do not “patch.” Abort before Safe accept if verification or wiring is wrong
 (deployer EOA still owns until accept). Never overwrite an existing route index or rescue funds as owner.
+The deploy script assigns routes before it proposes the Safe, so the contracts accept deposits from
+then on. Every abort, before or after the accepts, ends with **Leaving an abandoned stack** below.
 
 **A failure at step 6.** Nothing is published yet. The contracts are public on-chain, though, and an
 assigned route accepts deposits from the moment it is assigned, so someone may already have created a
@@ -211,23 +214,7 @@ through 4 check the immutable values before the accepts, so that last case shoul
   `OwnershipTransferStarted` event outside the plan. A correction would leave the unexpected event in
   the history, and some changes cannot be undone: a handler assignment is add-only, a registered route
   cannot be removed, and constructor values cannot change. A redeploy at this point costs gas and Safe
-  signatures only, plus the notice below if someone has deposited.
-  Before leaving the old addresses, stop new deposits first, then count. From the Safe, pause deposits
-  on every assigned pair of the old stack (`setDepositsPaused`), accepting `OperationsAdmin` first if the
-  Safe is its pending owner, and revoke every swapper on it (`revokeSwapper` for `INITIAL_SWAPPER` and
-  for any swapper the scan found), so that no one can run purchases or hold the protected window open:
-  a swapper can reopen the window and so block most withdrawals. Both setters revert on a pair already paused or a
-  swapper already revoked, which would roll back a whole Safe batch, so build the batch from
-  `areDepositsPaused` and `isSwapper` and leave out what is already done. Confirm each pause with
-  `areDepositsPaused` and each revocation with `isSwapper`. Then read `getSchedulesCreatedCount()` on the old `DcaManager` and the
-  `DcaManager__DcaScheduleCreated` events up to a block after the pauses. If the count is not zero, list
-  the depositors and announce on the project's channels that the addresses were never in service and
-  that those schedules should be withdrawn. Do not enable the keeper on the old stack. Withdrawals stay
-  open: no owner function blocks a withdrawal or moves a user's funds. Revoking a swapper does not end a
-  protected window it already opened, so, once the revocations are confirmed, read `getUserMutationsAllowedFromBlock()` and, if that block is
-  still ahead, wait for it before the announcement (at most five blocks). If the Safe cannot own
-  `OperationsAdmin`, the pause and revoke powers stay with the deploying key: check the count and
-  announce at once, without waiting for a pause.
+  signatures only, plus the notice below if someone has deposited. Then follow **Leaving an abandoned stack**.
 - **For each unexpected event, identify its caller** before anything else: the `msg.sender` of the
   call that emitted it, from the decoded call trace (for a Safe transaction, the Safe's execution).
   The transaction's sender is not enough: a Safe signer's EOA submits a Safe transaction, but the
@@ -240,6 +227,26 @@ through 4 check the immutable values before the accepts, so that last case shoul
     the contracts it has already accepted: it was a Safe transaction outside the release plan, so find
     out why before going on;
   - any other caller: an access-control fault. Stop and investigate before deploying again.
+
+**Leaving an abandoned stack.** Stop new deposits first, then count. The owner of `OperationsAdmin`
+acts: the deploying EOA until the Safe accepts it, the Safe afterwards. If the deploying key acted
+outside the script and the Safe is the pending owner of `OperationsAdmin`, the Safe accepts it first
+and acts instead. Pause deposits on every assigned pair (`setDepositsPaused`) and revoke every swapper
+(`revokeSwapper` for `INITIAL_SWAPPER` and for any swapper the scan found), so that no one can run
+purchases or hold the protected window open: a swapper can reopen the window and so block most
+withdrawals. Both setters revert on a pair already paused or a swapper already revoked, which would
+roll back a whole Safe batch, so build the batch from `areDepositsPaused` and `isSwapper` and leave out
+what is already done. Confirm each pause with `areDepositsPaused` and each revocation with
+`isSwapper`. Then read `getSchedulesCreatedCount()` on the old `DcaManager` and the
+`DcaManager__DcaScheduleCreated` events up to a block after the pauses. If the count is not zero, list
+the depositors and announce on the project's channels that the addresses were never in service and
+that those schedules should be withdrawn. Do not enable the keeper on the old stack. Withdrawals stay
+open: no owner function blocks a withdrawal or moves a user's funds. Revoking a swapper does not end a
+protected window it already opened, so, once the revocations are confirmed, read
+`getUserMutationsAllowedFromBlock()` and, if that block is still ahead, wait for it before the
+announcement (at most five blocks). If no trusted key can own `OperationsAdmin` (the deploying key is
+suspect and the Safe is not its pending owner), check the count and announce at once, without waiting
+for a pause.
 
 **After publication.** Once the addresses are published (step 7), a redeploy is no longer free.
 A wrong setting is corrected by the Safe through the normal setters (for example `setFeeRateParams`,
