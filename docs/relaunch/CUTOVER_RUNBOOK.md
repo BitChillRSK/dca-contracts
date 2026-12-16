@@ -208,11 +208,16 @@ through 4 check the immutable values before the accepts, so that last case shoul
   `OwnershipTransferStarted` event outside the plan. A correction would leave the unexpected event in
   the history, and some changes cannot be undone: a handler assignment is add-only, a registered route
   cannot be removed, and constructor values cannot change. A redeploy at this point costs gas and Safe
-  signatures only.
+  signatures only, plus the notice below if someone has deposited.
   Before leaving the old addresses, read `getSchedulesCreatedCount()` on the old `DcaManager`. If it is
   not zero, someone has deposited. From the Safe, pause deposits on every assigned pair of the old
-  stack (`setDepositsPaused`), accepting `OperationsAdmin` first if the Safe has not. Do not enable the
-  keeper on it. Withdrawals stay open: no owner function blocks a withdrawal or moves a user's funds. List
+  stack (`setDepositsPaused`), accepting `OperationsAdmin` first if the Safe is its pending owner. Also
+  revoke every swapper on the old stack (`revokeSwapper` for `INITIAL_SWAPPER` and for any swapper the
+  scan found), so that no one can run purchases or hold the protected window open on it: a swapper can
+  reopen the window and so block most withdrawals. Do not enable the keeper on it. Withdrawals then
+  stay open: no owner function blocks a withdrawal or moves a user's funds. If the Safe cannot own
+  `OperationsAdmin`, the pause and revoke powers stay with the deploying key: announce at once, without
+  waiting for a pause. List
   the depositors from the `DcaManager__DcaScheduleCreated` events, then announce on the project's
   channels that the addresses were never in service and that those schedules should be withdrawn.
 - **For each unexpected event, identify its caller** before anything else: the `msg.sender` of the
@@ -228,7 +233,7 @@ through 4 check the immutable values before the accepts, so that last case shoul
     out why before going on;
   - any other caller: an access-control fault. Stop and investigate before deploying again.
 
-**After publication.** Once addresses are public or users have deposited, a redeploy is no longer free.
+**After publication.** Once the addresses are published (step 7), a redeploy is no longer free.
 A wrong setting is corrected by the Safe through the normal setters (for example `setFeeRateParams`,
 `setFeeCollector`, `setAmountOutMinimumPercent`, `setMocOracle`, `setPurchasePath`,
 `setPurchasePathAllowed`, `addSwapper` and `revokeSwapper`, and the `DcaManager` minimum and cap
