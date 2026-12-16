@@ -1,6 +1,6 @@
 # R133 — Reject a payout that debits the handler by any other amount
 
-Status: **implemented; PR open** · Assigned: yes (2026-12-16) · Optional/further-review: no
+Status: **implemented** · GitHub [#216](https://github.com/BitChillRSK/dca-contracts/pull/216) · Assigned: yes (2026-12-16) · Optional/further-review: no
 
 Decided 2026-12-16. Counterpart of [R41](./R41-reject-fot-deposits.md): R41 made the deposit side fail closed when the handler receives anything but the requested amount; this makes the payout side fail closed when the handler is debited anything but the amount it sent.
 
