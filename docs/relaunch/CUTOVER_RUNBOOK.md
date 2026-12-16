@@ -181,7 +181,9 @@ always reverts.
 Immutable contracts: do not “patch.” Abort before Safe accept if verification or wiring is wrong
 (deployer EOA still owns until accept). Never overwrite an existing route index or rescue funds as owner.
 
-**A failure at step 6.** Nothing is published and no users exist yet. A failure at this step is one of:
+**A failure at step 6.** Nothing is published yet. The contracts are public on-chain, though, and an
+assigned route accepts deposits from the moment it is assigned, so someone may already have created a
+schedule. A failure at this step is one of:
 a wrong `owner()` or `pendingOwner()`, an event in the scan that the deploy script did not emit with its
 planned arguments, a value that differs from the step 2 record, or a wrong immutable value
 (for example `DcaManager.i_operationsAdmin`, a handler's `i_dcaManager` or `i_stablecoin`, or a
@@ -207,15 +209,24 @@ through 4 check the immutable values before the accepts, so that last case shoul
   the history, and some changes cannot be undone: a handler assignment is add-only, a registered route
   cannot be removed, and constructor values cannot change. A redeploy at this point costs gas and Safe
   signatures only.
-- **For each unexpected event, identify the transaction sender** before anything else. Then:
+  Before leaving the old addresses, read `getSchedulesCreatedCount()` on the old `DcaManager`. If it is
+  not zero, someone has deposited. From the Safe, pause deposits on every assigned pair of the old
+  stack (`setDepositsPaused`), accepting `OperationsAdmin` first if the Safe has not. Do not enable the
+  keeper on it. Withdrawals stay open: no owner function blocks a withdrawal or moves a user's funds. List
+  the depositors from the `DcaManager__DcaScheduleCreated` events, then announce on the project's
+  channels that the addresses were never in service and that those schedules should be withdrawn.
+- **For each unexpected event, identify its caller** before anything else: the `msg.sender` of the
+  call that emitted it, from the decoded call trace (for a Safe transaction, the Safe's execution).
+  The transaction's sender is not enough: a Safe signer's EOA submits a Safe transaction, but the
+  contract sees the Safe as its caller. Then:
   - the deploying EOA: it acted outside the script. Stop using that key and deploy with a new one;
   - the swapper key (`INITIAL_SWAPPER`), which can switch the active Dex path: the keeper is not running
-    at step 6, so any transaction from that key is outside the plan. Replace the key before the new
+    at step 6, so any call from that key is outside the plan. Replace the key before the new
     deployment, by setting a new `INITIAL_SWAPPER` (**Preconditions**, item 8);
   - the Safe, which owns each contract from its own accept onwards and can emit configuration events on
     the contracts it has already accepted: it was a Safe transaction outside the release plan, so find
     out why before going on;
-  - any other sender: an access-control fault. Stop and investigate before deploying again.
+  - any other caller: an access-control fault. Stop and investigate before deploying again.
 
 **After publication.** Once addresses are public or users have deposited, a redeploy is no longer free.
 A wrong setting is corrected by the Safe through the normal setters (for example `setFeeRateParams`,
