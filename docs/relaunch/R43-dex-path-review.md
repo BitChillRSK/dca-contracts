@@ -4,6 +4,30 @@ Status: **PR [#85](https://github.com/BitChillRSK/dca-contracts/pull/85)** · As
 
 PR 35 of the relaunch stack. Stack on R47 (PR 34). **Must land before R36 and R9 (ABI freeze)** because LayerBank USDRIF/USDT0 Dex consumes this path. R33 only closed the settings-invariant hole; it explicitly left oracle math, price freshness, and `amountOutMinimum` construction out of scope.
 
+## Amendment — 2026-12-16
+
+This corrects how section 3 below describes the loss from sandwiching. The contract is unchanged.
+
+- **Two bounds, not one.** Section 3 presents `1 - s_amountOutMinimumPercent` (0.5% at the default) as the
+  bound. That default was replaced by [R56](./R56-dex-oracle-floor-is-safety-check.md): the release
+  configuration sets the oracle floor to 97% of the oracle-implied output, and the owner can set it
+  between 95% and 100% ([R126](./R126-dex-floor-cap.md)). The contract enforces only that floor and the
+  batch's `minRbtcOut` ([R51](./R51-per-batch-min-rbtc-out.md)), whichever is higher.
+- **The keeper's policy is operational.** The keeper (the swapper bot, off-chain) sets each batch's
+  minimum output so that a purchase costing more than 0.75% in pool fees and price impact, against the
+  pools' price at its quote block, cannot succeed
+  ([execution policy](../DEX-CAPACITY-POLICY.md#execution)). It quotes, and checks the quote against the
+  oracle, before sending, and it broadcasts through the public mempool, so it cannot see transaction
+  ordering at inclusion. The contract enforces the minimum the keeper supplies, scaled to the actual input, but not the policy
+  behind it. The loss normally stops there. When
+  the minimum is stale or looser than the policy intends, value can be taken down to the 97% floor.
+- **The loss is not only a revert.** An account can move a thin pool to just above the batch minimum, let
+  the batch execute at that worse price, and reverse its position afterwards (a sandwich). Users receive
+  less rBTC and the account keeps the difference, less pool fees and gas. Moving the pool past the minimum
+  instead makes the batch revert and moves no funds, but that is not the worst case.
+- **Dex routes only.** This concerns the USDRIF and USDT0 routes once they are enabled. DOC purchases go
+  through Money on Chain, which has no pool to move.
+
 ## Objective
 
 Re-examine `PurchaseUniswap` now that dex is a production venue, not a Tropykus leftover: record the $1-stable assumption, replace or keep the slippage construction with a written reason, and decide what MEV protection is worth on Rootstock. Implement the conclusions in this PR so R36 does not clone a formula that is wrong for 6-decimal USDT0.
@@ -127,7 +151,7 @@ caller-supplied deadline bounds anything, and that would mean a new `batchBuyRbt
 change, out of scope here and R42's ground if it is ever wanted. Rootstock's ~30s merge-mined blocks and public
 mempool make sandwiching possible but not routine; the loss is bounded by `1 - s_amountOutMinimumPercent`
 (0.5% at the default), re-evaluated against a live oracle price at execution. Tightening that percent is the
-owner's lever.
+owner's lever. _Corrected 2026-12-16: see the amendment at the top. The contract's bound is the oracle floor (97% in the release configuration), not 0.5%._
 
 **3b. Deadline mechanism, stated precisely.** `ExactInputParams` carries no deadline, but SwapRouter02 does
 expose `IMulticallExtended.multicall(uint256 deadline, bytes[])`, so the natspec no longer claims there is no

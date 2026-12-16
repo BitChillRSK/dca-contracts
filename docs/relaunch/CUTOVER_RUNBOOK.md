@@ -102,7 +102,8 @@ always reverts.
 
 ## After broadcast
 
-1. Copy every address from the script log into the consumer issue / ops sheet.
+1. Copy every address from the script log into the private ops sheet. Consumer issues get them only
+   at step 7.
 2. Verify `dcaManager.i_operationsAdmin()` equals the deployed `OperationsAdmin` address.
    Verify Sovryn route 2 remains unregistered and unassigned.
    Verify the alternate USDRIF → USDT → WRBTC path is not allowlisted on either USDRIF handler.
@@ -116,6 +117,18 @@ always reverts.
    proxies. A code-length or interface check cannot show that a compatible contract behaves correctly.
    A manager that merely returns the same registry does not establish canonical manager identity.
    Record the addresses and check results before Safe acceptance or consumer publication.
+   Also read and record the following, because step 6 reads them again and compares:
+   - the route classes (`getRouteClass`) for routes 0, 1 and 2 (route 2 stays unregistered), and
+     `getHandler` for each token on those routes (route 2 stays unassigned), with `areDepositsPaused`
+     for each assigned pair;
+   - on each Dex handler, `getSwapPath()`, `isPurchasePathAllowed` for each allowlisted path,
+     `getMocOracle()` and `getAmountOutMinimumPercent()`;
+   - on each handler, `getFeeSettings()` and `getFeeCollector()`;
+   - `isSwapper(INITIAL_SWAPPER)`;
+   - on each of the eight contracts, `owner()` (the deploying EOA) and `pendingOwner()` (the Safe),
+     so that the Safe never signs an accept for a proposal to a wrong address;
+   - on `DcaManager`, `getTokenMinPurchaseAmount` for each token, `getMinPurchasePeriod()` and
+     `getMaxSchedulesPerToken()`.
 3. Confirm Dex `getSwapPath()` on each Dex handler matches the intended route (constructor
    already allowlisted it).
 4. Confirm `isSwapper(INITIAL_SWAPPER)` and that `getTokenMinPurchaseAmount` for each token equals
@@ -128,17 +141,126 @@ always reverts.
    | USDT0 | 6 | `25e6` | `250e6` |
 
    Check every encoded amount in a Safe transaction against this table before signing.
-5. Only once steps 2 through 4 pass: from the Safe, `acceptOwnership()` on `OperationsAdmin`,
+5. Only once steps 2 through 4 pass, including `pendingOwner()` being the Safe on all eight: from the Safe, `acceptOwnership()` on `OperationsAdmin`,
    `DcaManager`, and all six handlers.
-6. Publish addresses to `front-end`, `swapper-bot`, `data-api`, `bitchill-monitoring`,
+6. Verify the result of the accepts. Until each accept landed, the deploying EOA was still owner and
+   could change configuration, and nothing in steps 2 through 4 covers that window. It could also have
+   added a swapper, and any swapper can switch the active Dex path to another allowlisted one
+   (`INITIAL_SWAPPER` included). After all eight accepts:
+   - On each of the eight contracts (`OperationsAdmin`, `DcaManager` and the six handlers), read
+     `owner()` and `pendingOwner()`. `owner()` must be the Safe and `pendingOwner()` must be the zero
+     address. `acceptOwnership()` emits `OwnershipTransferred`, which the event scan below does not
+     list.
+   - Choose one confirmed block for this step, after the last accept, and make every read and the event
+     scan below at that block.
+   - Read again every value recorded in step 2 except `owner()` and `pendingOwner()`, which change at
+     the accepts and are checked above, and the links and identities that step 2 checks
+     (`i_operationsAdmin()`, `i_dcaManager()`, `i_stablecoin()`), and compare each with the record made
+     before acceptance.
+   - Read the configuration events of all eight contracts, from deployment to the step 6 block. Point
+     reads cannot show an addition that leaves the planned values unchanged: an extra swapper, an extra
+     allowlisted path, or an extra route or handler. The events are `OperationsAdmin__RouteRegistered`,
+     `OperationsAdmin__HandlerAssigned`, `OperationsAdmin__SwapperAdded`,
+     `OperationsAdmin__SwapperRevoked`, `OperationsAdmin__DepositsPauseSet`,
+     `PurchaseUniswap__NewPathSet`, `PurchaseUniswap__PurchasePathAllowedSet`,
+     `PurchaseUniswap__AmountOutMinimumPercentSet`, `PurchaseUniswap__OracleSet`,
+     `PurchaseFees__MinFeeRateSet`, `PurchaseFees__MaxFeeRateSet`,
+     `PurchaseFees__PurchaseLowerBoundSet`, `PurchaseFees__FeeCollectorAddressSet`,
+     `DcaManager__MinPurchasePeriodSet`, `DcaManager__MaxSchedulesPerTokenSet`,
+     `DcaManager__TokenMinPurchaseAmountSet` and `OwnershipTransferStarted`. Every one must come from
+     the deploy script, with its planned arguments, and there must be no other.
+   - The scan window ends at the step 6 block, so it also covers anything sent between the last accept
+     and the reads. Any difference from the step 2 record, any event that the
+     deploy script did not emit with its planned arguments, or an `owner()` or `pendingOwner()` that is
+     not as above, means stop: do not publish addresses and do not enable the keeper. Follow
+     **Abort / rollback**. The step 2 record is taken after the script has run. If every scanned event
+     came from the script, the state at the step 6 block should match the record, so this step should
+     normally pass.
+7. Publish addresses to the consumer issues and to `front-end`, `swapper-bot`, `data-api`, `bitchill-monitoring`,
    `metrics-dashboard`, and add them to [`ADDRESSES.md`](../../ADDRESSES.md).
-7. Enable bot ticks only after a successful dry-run simulation against the new stack.
+8. Enable bot ticks only after a successful dry-run simulation against the new stack.
 
 ## Abort / rollback
 
 Immutable contracts: do not “patch.” Abort before Safe accept if verification or wiring is wrong
-(deployer EOA still owns until accept). After accept, recovery is new route indexes + user
-exit/re-entry (R13), never same-index overwrite or owner rescue.
+(deployer EOA still owns until accept). Never overwrite an existing route index or rescue funds as owner.
+The deploy script assigns routes before it proposes the Safe, so the contracts accept deposits from
+then on. Every abort, before or after the accepts, ends with **Leaving an abandoned stack** below.
+
+**A failure at step 6.** Nothing is published yet. The contracts are public on-chain, though, and an
+assigned route accepts deposits from the moment it is assigned, so someone may already have created a
+schedule. A failure at this step is one of:
+a wrong `owner()` or `pendingOwner()`, an event in the scan that the deploy script did not emit with its
+planned arguments, a value that differs from the step 2 record, or a wrong immutable value
+(for example `DcaManager.i_operationsAdmin`, a handler's `i_dcaManager` or `i_stablecoin`, or a
+handler's venue addresses: the router, WRBTC, the MoC proxy, the LayerBank aToken and Pool). Steps 2
+through 4 check the immutable values before the accepts, so that last case should never reach step 6.
+
+- **A missing accept.** With a clean scan, the Safe may simply not have accepted on some contract:
+  `owner()` is still the deploying EOA there and `pendingOwner()` is the Safe. The Safe calls
+  `acceptOwnership()` on those contracts. Repeat step 6 at a new block after those accepts.
+- **A proposal by the Safe after its last accept.** `pendingOwner()` can also be non-zero because the
+  Safe itself proposed a new owner after its last accept, and the scan shows that proposal as the only
+  unexpected event. The Safe cancels with
+  `transferOwnership(address(0))`, which `Ownable2Step` allows, and the team finds out why the Safe made
+  the proposal. Record both Safe transactions with their hashes. Repeat step 6 at a new block after the
+  cancellation: the Safe's proposal and its cancellation are the only events allowed beyond the
+  script's. The deploying EOA sends nothing in either
+  case.
+- **Anything else: abandon the whole deployment, all eight contracts.** Do not publish or use the old
+  addresses. Run **Deploy** again, then **After broadcast** from step 1. This includes, while the deploying EOA is
+  still owner, a `pendingOwner()` that is anything other than the Safe, and every other case that would need
+  `transferOwnership` from the deploying EOA: with a clean scan it cannot occur, because it needs an
+  `OwnershipTransferStarted` event outside the plan. A correction would leave the unexpected event in
+  the history, and some changes cannot be undone: a handler assignment is add-only, a registered route
+  cannot be removed, and constructor values cannot change. A redeploy at this point costs gas and Safe
+  signatures only, plus the notice below if someone has deposited. Then follow **Leaving an abandoned stack**.
+- **For each unexpected event, identify its caller** before anything else: the `msg.sender` of the
+  call that emitted it, from the decoded call trace (for a Safe transaction, the Safe's execution).
+  The transaction's sender is not enough: a Safe signer's EOA submits a Safe transaction, but the
+  contract sees the Safe as its caller. Then:
+  - the deploying EOA: it acted outside the script. Stop using that key and deploy with a new one;
+  - the swapper key (`INITIAL_SWAPPER`), which can switch the active Dex path: the keeper is not running
+    at step 6, so any call from that key is outside the plan. Replace the key before the new
+    deployment, by setting a new `INITIAL_SWAPPER` (**Preconditions**, item 8);
+  - the Safe, which owns each contract from its own accept onwards and can emit configuration events on
+    the contracts it has already accepted: it was a Safe transaction outside the release plan, so find
+    out why before going on;
+  - any other caller: an access-control fault. Stop and investigate before deploying again.
+
+**Leaving an abandoned stack.** Stop new deposits first, then count. The owner of `OperationsAdmin`
+acts: the deploying EOA until the Safe accepts it, the Safe afterwards. If the deploying key acted
+outside the script and the Safe is the pending owner of `OperationsAdmin`, the Safe accepts it first
+and acts instead. `OperationsAdmin` can check a known route or swapper but cannot list them, and an
+early abort has no step 6 scan, so first scan `OperationsAdmin__HandlerAssigned`,
+`OperationsAdmin__SwapperAdded` and `OperationsAdmin__SwapperRevoked` from deployment to a recent
+block. Pause deposits on every pair assigned in that scan (`setDepositsPaused`) and revoke every swapper
+it shows as still added (`revokeSwapper`, `INITIAL_SWAPPER` included), so that no one can run
+purchases or hold the protected window open: a swapper can reopen the window and so block most
+withdrawals. Both setters revert on a pair already paused or a swapper already revoked, which would
+roll back a whole Safe batch, so build the batch from `areDepositsPaused` and `isSwapper` and leave out
+what is already done. Confirm each pause with `areDepositsPaused` and each revocation with
+`isSwapper`, then scan the same three events again from that block to a block after the pauses and
+revocations, and repeat for anything new. Then read `getSchedulesCreatedCount()` on the old `DcaManager` and the
+`DcaManager__DcaScheduleCreated` events up to a block after the pauses. If the count is not zero, list
+the depositors and announce on the project's channels that the addresses were never in service and
+that those schedules should be withdrawn. Do not enable the keeper on the old stack. Withdrawals stay
+open: no owner function blocks a withdrawal or moves a user's funds. Revoking a swapper does not end a
+protected window it already opened, so, once the revocations are confirmed, read
+`getUserMutationsAllowedFromBlock()` and, if that block is still ahead, wait for it before the
+announcement (at most five blocks). If no trusted key can own `OperationsAdmin` (the deploying key is
+suspect and the Safe is not its pending owner), check the count and announce at once, without waiting
+for a pause.
+
+**After publication.** Once the addresses are published (step 7), a redeploy is no longer free.
+A wrong setting is corrected by the Safe through the normal setters (for example `setFeeRateParams`,
+`setFeeCollector`, `setAmountOutMinimumPercent`, `setMocOracle`, `setPurchasePath`,
+`setPurchasePathAllowed`, `addSwapper` and `revokeSwapper`, and the `DcaManager` minimum and cap
+setters). A fault in one handler is recovered with a new route index and a new handler,
+`setDepositsPaused` on the faulty pair so that nothing new enters it, and user exit and re-entry
+(R13). That path applies to a handler-level fault only. A fault in `DcaManager` or `OperationsAdmin`
+cannot be fixed with a new route, because every route would still use the faulty contract. It needs a
+new deployment of the stack, and users exit the old one and re-enter the new one.
 
 ## Adding a handler after cutover
 

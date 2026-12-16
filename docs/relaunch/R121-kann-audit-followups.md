@@ -4,6 +4,13 @@ Status: **assigned** · Assigned: yes · Optional/further-review: no
 
 Branch from `main` (no open relaunch PR).
 
+## Amendment — 2026-12-16
+
+The `AUDIT_GUIDE.md` sentence on moving a thin pool (listed under Scope below) said that no funds move.
+That holds when the batch reverts, but an account can also sandwich the batch and take value down to
+the keeper's minimum, or to the oracle floor when that minimum is stale or looser. The guide now says
+both; see the amendment in [R43](./R43-dex-path-review.md).
+
 ## Objective
 
 Implement the dispositions given on the Kann audit

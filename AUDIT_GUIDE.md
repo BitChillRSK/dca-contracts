@@ -271,9 +271,28 @@ rBTC withdrawal, reads, governance, and purchases remain open. Purchases do not 
 Other deliberate availability trade-offs:
 
 - A bad row reverts its entire handler batch; a bad handler batch reverts an across-handlers call.
-- A Dex batch executes at the pool price when it is included. Any account can move a thin pool past the
-  batch's minimum output just before inclusion and revert it. No funds move, and each schedule keeps its
-  balance; whether a schedule buys later depends on its cadence and the bot's execution policy.
+- A Dex batch executes at the pool price when it is included, and any account can move a thin pool
+  around it. Two outcomes follow. In the first, the account moves the pool past the batch's minimum
+  output just before inclusion and the batch reverts. No funds move, and each schedule keeps its
+  balance; whether a schedule buys later depends on its cadence and the bot's execution policy. In the
+  second, the account moves the pool to just above the minimum output, the batch executes at that worse
+  price, and the account reverses its position afterwards (a sandwich). Users receive less rBTC and the
+  account keeps the difference, less pool fees and gas. The second is the worse case, because value
+  moves.
+
+  The contract enforces the higher of two minimums: the batch's `minRbtcOut`, which the keeper supplies
+  and the contract scales to the stablecoin actually retrieved, and the oracle floor, 97% of the
+  oracle-implied output in the release configuration (the owner can set it between 95% and 100%). How the
+  keeper chooses `minRbtcOut` is off-chain policy that the contract does not check. The keeper (the
+  swapper bot) sets it so that a purchase costing more than 0.75% in pool fees and price impact,
+  against the pools' price at its quote block, cannot succeed
+  ([execution policy](./docs/DEX-CAPACITY-POLICY.md#execution)). It quotes, and checks the quote
+  against the oracle, before sending, and it broadcasts through the public mempool, so it cannot see the
+  ordering of transactions at inclusion. The loss normally stops at the keeper's minimum. When that
+  minimum is stale or looser than the policy intends, value can be taken down to the floor.
+
+  This applies to the Dex routes only (USDRIF and USDT0, once enabled). DOC purchases through Money on
+  Chain have no pool to move.
 - Lending schedule principal is nominal; receipt shares are the actual claim. Each purchase row uses
   a rounded-up share debit. If the buyer has fewer shares, the row consumes those shares and reduces
   its funding weight to their stablecoin value. Fees and output allocation use the funded weights.
