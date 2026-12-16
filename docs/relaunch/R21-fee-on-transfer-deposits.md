@@ -6,6 +6,8 @@ PR 13. Stack on the idle handler PR. Land before LayerBank.
 
 ## Objective
 
+**Later decision:** [R133](./R133-reject-outbound-balance-mismatch.md) makes `TokenHandler._withdrawToken` revert when the handler's balance does not fall by exactly the amount sent. A fee taken from the recipient still passes, so "withdraw still works" below holds for that case; only a token that debits the *sender* by a different amount is now refused.
+
 Credit hop-1 cash: `DcaManager.tokenBalance` (and idle’s mapping) with the stablecoin the handler actually received on `transferFrom`, not the amount requested, so a listed token that suddenly turns on a transfer fee cannot mint more than the handler holds and cannot freeze withdrawals.
 
 Fee-on-transfer is **not** a supported token class. DOC and USDRIF are 1:1. This PR is hop-1 hygiene, not “BitChill is FOT-proof.” Purchases after a surprise fee are not guaranteed.

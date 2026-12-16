@@ -10,7 +10,9 @@ no shares are minted. Purchases and withdrawals spend that pooled balance. There
 
 An idle handler keeps no per-user book. Each schedule's `tokenBalance` in `DcaManager` is the
 liability, and the handler's balance is the pooled cover for all of them. `IdleHandler`'s header
-states what that relies on.
+states what that relies on. A withdrawal reverts `TokenHandler__WithdrawAmountMismatch` unless the
+transfer lowers that balance by exactly the amount sent, so no token can draw more pooled cash than
+the liability a withdrawal retires ([R133](../../docs/relaunch/R133-reject-outbound-balance-mismatch.md)).
 
 `DeployFinal` deploys all three. For the test lanes, `DeployMocSwaps` and `DeployDexSwaps` build the
 handler for their own stack, and `DeployIdleHandler` adds `IdleDocHandlerMoc` to an existing

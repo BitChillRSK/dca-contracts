@@ -189,6 +189,7 @@ Ask = product questions for that PR only. `Start with R2` means PR 3.
 | R130 | after R129 (#206, merged) | none (first-party interface documentation; comments only; [spec](./R130-interface-natspec.md)) |
 | R131 | after R130 (#207, merged) | none (publish the Kann Audits report under `audits/manual/`; documents only; [spec](./R131-kann-report.md)) |
 | R132 | after R131 (#208, merged) | none (file the audit reports under `independent/`, `in-house/` and `v1/`; documents only; [spec](./R132-audit-folders.md)) |
+| R133 | after R132, before relaunch deploy | none (payout reverts unless the handler's balance falls by exactly the amount sent; [spec](./R133-reject-outbound-balance-mismatch.md)) |
 
 ### PR 1 - R23 toolchain and dependency baseline
 

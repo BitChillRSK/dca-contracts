@@ -16,6 +16,11 @@ FOT is not a supported token class (DOC, USDRIF, USDT0). For those tokens `recei
 
 R21’s measurement stays. This PR tightens the predicate from `received == 0` to `received != requested` (requested is already `> 0` via `_validateDeposit`). Zero-received is then a subset of the new error; delete `TokenHandler__ZeroStablecoinReceived` rather than keep two errors for one check.
 
+**Later decision:** [R133](./R133-reject-outbound-balance-mismatch.md) adds the outbound counterpart: a
+payout now reverts unless the handler's own balance falls by exactly the amount sent. That does not
+reverse the line below: a fee taken from the recipient still leaves the handler debited by the amount
+it sent, so such a withdrawal still succeeds and still reduces the schedule by the requested amount.
+
 Withdrawals stay on the R20 rule (requested amount leaves `tokenBalance`). Do not start measuring the user’s inbound `balanceOf` on withdraw.
 
 Lending hop-2 (a 1:1 stable whose *lending market* pays fewer shares than the stablecoin pulled) is unchanged: hop-1 still matches, then mint uses received. R21 tests that used a FOT *stablecoin* to exercise hop-2 lag will no longer reach mint — rewrite those to a 1:1 mock stable and a fee-taking lending mock if hop-2 coverage is still wanted; the FOT-stablecoin cases become revert tests.

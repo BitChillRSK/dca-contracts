@@ -16,8 +16,10 @@ interface ITokenHandler is IStablecoinSource {
     event TokenHandler__TokenDeposited(address indexed token, address indexed user, uint256 amount);
     /**
      * @notice Principal left this handler to `user`. Interest payouts emit `InterestWithdrawn` instead.
-     * @dev `amount` is the measured decrease in this handler's stablecoin balance, not requested principal.
-     *      A zero lending payout emits no `TokenWithdrawn`.
+     * @dev `amount` is the stablecoin this handler paid out. It equals the measured decrease in this
+     *      handler's balance, which a transfer that debits any other amount reverts. A lending payout is
+     *      the measured redemption proceeds, so it can differ from the requested principal. A zero lending
+     *      payout emits no `TokenWithdrawn`.
      */
     event TokenHandler__TokenWithdrawn(address indexed token, address indexed user, uint256 amount);
 
@@ -32,6 +34,16 @@ interface ITokenHandler is IStablecoinSource {
      * @param received The `balanceOf(address(this))` delta measured around `transferFrom`.
      */
     error TokenHandler__DepositAmountMismatch(uint256 requested, uint256 received);
+
+    /**
+     * @notice The measured fall in this handler's stablecoin balance does not match the amount it paid out.
+     * @dev A transfer that debits the handler by more or less than it sends is not a supported token
+     *      behaviour, and an idle handler pays from cash that backs every schedule on the route. A
+     *      balance that rises across the payout reverts earlier, in the checked subtraction.
+     * @param requested The amount this handler transferred to the user.
+     * @param withdrawn The decrease in `balanceOf(address(this))` measured around `transfer`.
+     */
+    error TokenHandler__WithdrawAmountMismatch(uint256 requested, uint256 withdrawn);
 
     /*//////////////////////////////////////////////////////////////
                            EXTERNAL FUNCTIONS
@@ -51,11 +63,14 @@ interface ITokenHandler is IStablecoinSource {
      * @param user The user receiving the withdrawal.
      * @param amount The amount requested. A lending handler may clamp first to the user's position;
      *        an idle handler pays the requested amount from pooled cash (schedule liability is the book).
-     * @return withdrawnAmount The measured decrease in this handler's stablecoin balance around the payout,
-     *         not the requested principal.
-     * @dev Each lending redemption requires the external share decrease to equal the virtual share debit.
-     *      Pays measured redemption proceeds, which can differ from the request through rounding, fees,
-     *      or realized loss. A position worth zero stablecoin returns zero without redemption or transfer.
+     * @return withdrawnAmount The stablecoin paid out. The transfer itself must debit this handler by
+     *         exactly that amount, so it equals the request on an idle handler and the redemption proceeds
+     *         on a lending handler.
+     * @dev The measured decrease in this handler's balance around the payout must equal the amount sent,
+     *      or the call reverts `TokenHandler__WithdrawAmountMismatch`. Each lending redemption requires
+     *      the external share decrease to equal the virtual share debit. A lending handler pays measured
+     *      redemption proceeds, which can differ from the request through rounding, fees, or realized loss.
+     *      A position worth zero stablecoin returns zero without redemption or transfer.
      *      The withdrawal clamp emits no dedicated event.
      */
     function withdrawToken(address user, uint256 amount) external returns (uint256 withdrawnAmount);

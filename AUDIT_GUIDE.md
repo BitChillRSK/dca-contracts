@@ -200,6 +200,14 @@ invariants**, with the reason for each.
 
 - Deposits credit only the handler's measured balance increase and require it to equal the request;
   fee-on-transfer tokens are unsupported.
+- A stablecoin payout reverts `TokenHandler__WithdrawAmountMismatch` unless the transfer lowers the
+  handler's balance by exactly the amount sent, and a balance that rises across it reverts in the
+  checked subtraction. A fee taken from the recipient still passes, since it does not change what the
+  handler is debited. Idle handlers pay from pooled cash that backs every schedule on the route, so a
+  token that debited the sender more than it sent would otherwise take backing from other users. A
+  lending handler pays the measured redemption proceeds, which can differ from the request; the
+  transfer of those proceeds is checked the same way. See
+  [R133](./docs/relaunch/R133-reject-outbound-balance-mismatch.md).
 - Idle handlers keep no per-user book: pooled cash is bounded by the schedule balances `DcaManager`
   debits before any outflow, plus the exact-delta checks on deposits and purchases. Lending handlers
   keep per-user virtual shares and clamp withdrawals to their share-backed stablecoin value.

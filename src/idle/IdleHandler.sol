@@ -11,7 +11,9 @@ import {TokenHandler} from "../TokenHandler.sol";
  *      schedule `tokenBalance` in DcaManager is the liability, and handler cash is the pooled cover.
  *      Withdrawals and batch funding take the amounts DcaManager supplies; an overstatement against
  *      another user's pooled cash is refused only by schedule ownership and the manager's balance
- *      checks, not by a shadow book here.
+ *      checks, not by a shadow book here. A withdrawal also reverts unless the transfer lowers this
+ *      handler's balance by exactly the amount sent, so a token cannot draw more pooled cash than the
+ *      liability it retires.
  */
 abstract contract IdleHandler is TokenHandler {
     /*//////////////////////////////////////////////////////////////

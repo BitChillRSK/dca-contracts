@@ -73,11 +73,15 @@ abstract contract TokenHandler is ITokenHandler, ERC165, DcaManagerAccessControl
         emit TokenHandler__TokenDeposited(address(i_stablecoin), user, depositAmount);
     }
 
-    /// @dev Pay `withdrawalAmount` of the stablecoin to `user` and return the measured balance delta.
+    /// @dev Pay `withdrawalAmount` of the stablecoin to `user` and revert unless the measured balance delta matches.
     function _withdrawToken(address user, uint256 withdrawalAmount) internal virtual returns (uint256 withdrawnAmount) {
         uint256 balanceBefore = i_stablecoin.balanceOf(address(this));
         i_stablecoin.safeTransfer(user, withdrawalAmount);
+        // A rising balance breaks the withdrawal invariant and the checked subtraction panics.
         withdrawnAmount = balanceBefore - i_stablecoin.balanceOf(address(this));
+        if (withdrawnAmount != withdrawalAmount) {
+            revert TokenHandler__WithdrawAmountMismatch(withdrawalAmount, withdrawnAmount);
+        }
         emit TokenHandler__TokenWithdrawn(address(i_stablecoin), user, withdrawnAmount);
     }
 }
