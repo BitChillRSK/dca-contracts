@@ -28,7 +28,7 @@ chain, and is outside `make check`, `make fork-*` and CI.
   positive `minRbtcOut` of 1 wei and `quotedStablecoinIn` equal to the batch's input, so the handler runs its
   scaling and check and the venue's own 97% oracle floor is what bounds the fill.
 - **Two kinds of purchase.** `first` is a schedule's first purchase, which writes into a slot that was empty and is what the whole book does in its first week. `steady` is every later one, which
-  is what a weekly batch is made of. They differ by 80% per row, so both are reported.
+  is what a weekly batch is made of. A first purchase costs 81% more per row on an idle handler and 59% more on a LayerBank one, so both are reported.
 - **Cold access.** A Foundry test is one transaction, so a slot an earlier step touched is already warm when
   the batch reads it. The probe therefore builds the rows (and, for `steady`, buys once and waits a
   period) in `setUp`, which is a separate transaction from the test, and measures the batch in the test.
@@ -53,11 +53,12 @@ chain, and is outside `make check`, `make fork-*` and CI.
   starting `ROWGAS` are the figures, `ROWGASRSK` the repriced ones, `ROWGASOPS` the operation counts.
 
 One deviation to know about. The Uniswap handlers' `steady` batches at 200 and 300 rows revert on the
-router's `Too little received`: `setUp`'s first purchase has already moved the pool by the same
-amount, and the pools are thin enough that a second swap of 200 x 25 falls under the handler's 97% oracle
-floor (the first purchase of the same size does not). That is a capacity finding, not a gas one, and it
-is recorded below. To read the gas of those four batches the probe doubles the oracle's reported BTC price
-for them, which halves the floor; the swap and everything after it are unchanged, and only the oracle's
+router's `Too little received`. `setUp`'s first purchase has already moved the pool, and a second swap of
+200 x 25 tokens (5,000) into that moved pool, with no arbitrage in between, falls under the handler's 97%
+oracle floor. The first purchases of the same sizes, up to 300 rows (7,500 tokens), passed it from the
+pools as they were. That is a capacity finding, not a gas one, and it is recorded below. To read the gas
+of those four batches the probe doubles the oracle's reported BTC price for them, which halves the floor;
+the swap and everything after it are unchanged, and only the oracle's
 own read is replaced by a mock. A fit of the unmocked points alone (1 to 100 rows) predicts the mocked 200-row
 batches to within 0.3%, so the substitution does not move the result.
 
@@ -165,8 +166,9 @@ is, to a good approximation, the sum of its groups' fixed costs. Size it as one 
 ## What this means for the keeper
 
 - **Formula.** For one transaction, `gas = sum over handler groups of (fixed_g + steadyRows_g x steady_g +
-  firstRows_g x first_g)`. Use the Foundry column to be safe and the Rootstock one as the expected value.
-- **Rows per transaction at 6,000,000** (Foundry / Rootstock estimate): steady, 185 to 276 (192 to 292)
+  firstRows_g x first_g)`. Use the Foundry column to be safe and the Rootstock one as the expected value. For a combined call,
+  sum the per-handler fits; do not use a measured combined Foundry figure as an upper bound (see below).
+- **Rows per transaction at 6,000,000** (Foundry / Rootstock estimate): steady, 185 to 276 (196 to 292)
   according to handler, the lowest being DOC on LayerBank; first purchases, 116 to 151 (127 to 166).
   At 6,800,000: 213 to 314 steady, 133 to 171 first. A handler group alone fills a 10,000,000
   block at 324 to 467 steady rows and 203 to 255 first rows (Foundry). A weekly batch is therefore a few hundred rows
@@ -174,12 +176,15 @@ is, to a good approximation, the sum of its groups' fixed costs. Size it as one 
   about 116 rows for DOC on LayerBank.
 - **Both budgets are under the block limit.** The 6,800,000 cap on `eth_estimateGas` is the hard ceiling
   for a transaction the keeper can estimate on the public node; sizing to 6,000,000 leaves 800,000 under it.
-- **Uniswap pools may bind before gas does.** A purchase of 200 rows x 25 tokens passed the handler's 97%
-  oracle floor from the pools as they were; an identical second one, run on the same fork with no arbitrage
-  in between, failed it with the router's `Too little received`, on all four Uniswap handlers. A
-  single batch of that size therefore uses up most of the floor's allowance on its own. Whether a batch
-  buys depends on pool depth at that block, which a gas budget does not capture, so the keeper's quote
-  and the oracle floor, not the gas figure, decide how many Uniswap rows go in one transaction.
+- **Uniswap volume per pool between arbitrages is a separate limit.** At this block a single transaction
+  at the gas budget passed the handler's 97% oracle floor: first purchases of 300 rows (7,500 tokens) did,
+  and gas stops a transaction first (271 to 276 idle rows at 6,000,000, 6,800 to 6,900 tokens). What failed
+  was a second swap of 5,000 tokens into a pool the first swap of 5,000 had already moved, with no
+  arbitrage in between; 2,500 on top of 2,500 passed. So somewhere between 5,000 and 10,000 tokens per
+  pool, between arbitrages, crossed under the floor. That is a limit on volume, not on rows per
+  transaction: splitting a batch into consecutive transactions does not raise it, and the idle and
+  LayerBank handlers of one token swap through the same pool, so their volumes add. The keeper's quote
+  and floor check must cover the cumulative volume sent to a pool, not each transaction alone.
 
 ## Caveats and how far to trust the numbers
 
@@ -189,11 +194,15 @@ is, to a good approximation, the sum of its groups' fixed costs. Size it as one 
   capped at `gasUsed / 2`. The full table is in [`ROOTSTOCK-GAS-SCHEDULE.md`](./ROOTSTOCK-GAS-SCHEDULE.md).
   The Foundry columns therefore measure the contracts, not Rootstock's bill.
 - **Direction.** A batch reads many slots for the first time, which Cancun charges 2,100 each and
-  Rootstock 200, so the Foundry column reads high: 9% to 19% at one to ten rows, where fixed costs dominate,
-  and 4% to 9% at 300 rows. The one known live comparison points the same way: R64's five-row tick on Rootstock
-  cost 815,384 gas where a Foundry replay of the same state gave 923,984, 13.3% high. Foundry would read
+  Rootstock 200, so the Foundry column reads high: 10% to 23% above the Rootstock estimate at one to ten rows,
+  where fixed costs dominate, and 4% to 10% above at 300 rows. The one known live comparison points the same
+  way: R64's five-row tick on Rootstock cost 815,384 gas where a Foundry replay of the same state gave
+  923,984, so Foundry was 13.3% above the live figure. Foundry would read
   **low** for a slot written several times in one transaction, which Rootstock charges in full each
-  time; a purchase does not do that on any row, so the cases the Foundry column undercharges are few.
+  time; a purchase does not do that on any row, so the cases the Foundry column undercharges are few. The
+  combined call is one such case: its measured Foundry figure is **not** an upper bound, because the
+  second leg's repeat reads and calls cost 100 on Cancun and 200 to 700 on Rootstock. The Rootstock
+  estimate is above it at 1 and 10 rows per handler. The sum of the per-handler Foundry fits stays safe.
 - **The Rootstock estimate** reprices the calls, account accesses and storage reads and writes Foundry
   recorded (for DOC idle at one row, 106 calls and 234 storage reads) on Rootstock's rules, from Foundry's
   state diff, and leaves the rest as measured. Its limits: Foundry's diff
@@ -201,14 +210,14 @@ is, to a good approximation, the sum of its groups' fixed costs. Size it as one 
   order; `BALANCE`, `EXTCODESIZE` and the like are priced from the diff's entries where it records them; refunds are not netted
   on either schedule (a batch clears one to three slots, so up to 45,000 of refund on Rootstock, which would make
   a real transaction that much cheaper than both columns). It is an estimate, not a Rootstock
-  measurement, and its error is unknown; its gap to the Foundry column (the 9% to 19% above) agrees with the
+  measurement, and its error is unknown; its gap to the Foundry column (the 10% to 23% above) agrees with the
   one live comparison.
 - **Live comparison.** Nothing in this repository records a live batch of the six release handlers: they
   are not deployed. The records that do exist are of the previous deployment, and are the nearest check.
   The live five-row tick of R64 (Sovryn-backed DOC, 815,384 gas) and the 98 batches of R79 (median
   1,051,292 and mean 1,153,103 gas, about ten rows each) are the same order as DOC on LayerBank here: from the
   fits, five rows cost 673,000 (Rootstock estimate) to 799,000 (Foundry) steady and 763,000 to 902,000 on a
-  first purchase; ten rows cost 813,000 to 944,000 steady and 977,000 to 1,131,000 first. They do not validate the per-row slope, which no live batch isolates. The previous
+  first purchase; ten rows cost 813,000 to 943,000 steady and 977,000 to 1,130,000 first. They do not validate the per-row slope, which no live batch isolates. The previous
   contracts also differ (bytes32 ids, pre-R64 keying), and Sovryn's handler leg was heavier, so the
   agreement is of order only. **The first batches of the release are the real test.** The keeper
   should record gas per row from them and compare with the Rootstock estimate before it relies on

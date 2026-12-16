@@ -107,7 +107,8 @@ abstract contract RowGasCase is Test {
         s_ids = _createRows(i_token, i_route, i_rows);
         vm.warp(block.timestamp + 1 days);
         if (i_steady) {
-            _buy(_batch(i_token, i_route, s_ids));
+            (,, bool primed) = _buy(_batch(i_token, i_route, s_ids));
+            require(primed, "priming purchase failed");
             vm.warp(block.timestamp + PERIOD + 1 days);
         }
     }
@@ -119,12 +120,13 @@ abstract contract RowGasCase is Test {
     }
 
     /// @dev A Uniswap handler's own floor is 97% of the oracle price. The steady-state batches at 200 and
-    ///      300 rows spend a second `rows * 25` into a pool that `setUp`'s first purchase has already
-    ///      moved by the same amount, and the pools are thin enough that this second swap falls under
-    ///      the floor and reverts (the first purchase at the same size does not). That is a capacity
-    ///      finding in its own right, but it leaves no gas to read. For those rows only, the oracle's
-    ///      reported BTC price is doubled, which halves the rBTC floor, so it admits the fill. The swap, its transfers and its
-    ///      accounting are untouched; what changes is that the oracle's own read is replaced by a mock,
+    ///      300 rows spend a second `rows * 25` tokens into a pool that `setUp`'s first purchase has
+    ///      already moved, with no arbitrage in between, and that second swap falls under the floor and
+    ///      reverts. The first purchases of the same sizes, up to 300 rows, pass it. So what binds is the
+    ///      volume a pool takes between arbitrages (between 5,000 and 10,000 tokens here), not the rows in
+    ///      one transaction. That leaves no gas to read for those batches, so for them only the oracle's
+    ///      reported BTC price is doubled, which halves the rBTC floor and admits the fill. The swap, its
+    ///      transfers and its accounting are untouched; the oracle's own read is replaced by a mock,
     ///      worth a few thousand gas once per batch.
     function _loosenOracleFloorIfNeeded() internal {
         if (i_token == DOC || !i_steady || i_rows < 200) return;
@@ -369,8 +371,9 @@ contract RowGasAcross is RowGasCase {
         s_ids = _createRows(DOC, IDLE_INDEX, i_rows);
         s_bankIds = _createRows(DOC, LAYERBANK_INDEX, i_rows);
         vm.warp(block.timestamp + 1 days);
-        _buy(_batch(DOC, IDLE_INDEX, s_ids));
-        _buy(_batch(DOC, LAYERBANK_INDEX, s_bankIds));
+        (,, bool idlePrimed) = _buy(_batch(DOC, IDLE_INDEX, s_ids));
+        (,, bool bankPrimed) = _buy(_batch(DOC, LAYERBANK_INDEX, s_bankIds));
+        require(idlePrimed && bankPrimed, "priming purchase failed");
         vm.warp(block.timestamp + PERIOD + 1 days);
     }
 
