@@ -17,7 +17,7 @@ interface ITokenHandler is IStablecoinSource {
     /**
      * @notice Principal left this handler to `user`. Interest payouts emit `InterestWithdrawn` instead.
      * @dev `amount` is the stablecoin this handler paid out. It equals the measured decrease in this
-     *      handler's balance, which a transfer that debits any other amount reverts. A lending payout is
+     *      handler's balance; a transfer that debits any other amount reverts. A lending payout is
      *      the measured redemption proceeds, so it can differ from the requested principal. A zero lending
      *      payout emits no `TokenWithdrawn`.
      */

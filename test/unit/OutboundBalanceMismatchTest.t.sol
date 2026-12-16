@@ -248,6 +248,25 @@ contract OutboundBalanceMismatchTest is Test {
         assertEq(token.balanceOf(USER), userBefore);
     }
 
+    function test_lending_withdrawTokenWithMaxSentinel_revertsWhenTransferDebitsMoreThanSent() public {
+        uint64 scheduleId = _createSchedule(USER, TROPYKUS_INDEX);
+        token.mint(address(tropykusHandler), STRAY_CASH);
+        _surcharge(address(tropykusHandler));
+        uint256 sharesBefore = tropykusHandler.getUserShares(USER);
+
+        vm.prank(USER);
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                ITokenHandler.TokenHandler__WithdrawAmountMismatch.selector, REQUESTED, REQUESTED + SURCHARGE
+            )
+        );
+        dcaManager.withdrawToken(address(token), scheduleId, type(uint256).max);
+
+        assertEq(scheduleAt(dcaManager, USER, address(token), 0).tokenBalance, REQUESTED);
+        assertEq(tropykusHandler.getUserShares(USER), sharesBefore);
+        assertEq(token.balanceOf(address(tropykusHandler)), STRAY_CASH);
+    }
+
     function test_lending_deleteDcaSchedule_revertsWhenTransferDebitsMoreThanSent() public {
         uint64 scheduleId = _createSchedule(USER, TROPYKUS_INDEX);
         token.mint(address(tropykusHandler), STRAY_CASH);
