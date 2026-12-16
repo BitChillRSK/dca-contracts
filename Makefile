@@ -18,13 +18,15 @@ FORK_BLOCK_SOVRYN ?= 9325651
 # Rootstock mainnet 2026-08-31 10:39:35 UTC. Pins the R51 Dex quote-vs-floor table
 # (`make probe-dex-quote-floor`) so its rows reproduce. Bump only when re-observing.
 FORK_BLOCK_DEX_QUOTE ?= 9198813
+# Rootstock mainnet block for the R134 row-gas table (`make probe-handler-row-gas`). Bump only when re-measuring.
+FORK_BLOCK_ROW_GAS ?= 9500000
 # Live SIP-0094 probe (`make probe-sovryn-exit-fee`). Override with PROBE_VERBOSITY=-vvvv
 # or PROBE_MATCH=test_controllerFlagAndVault.
 PROBE_VERBOSITY ?= -vv
 PROBE_MATCH ?=
 
 # Targets
-.PHONY: all test moc dex help check ci check-deploy build build-deploy slither moc-none moc-layerbank moc-tropykus moc-sovryn dex-none dex-tropykus dex-sovryn dex-layerbank invariants invariants-layerbank invariants-sovryn fork fork-none fork-tropykus fork-sovryn fork-layerbank fork-dex-path probe-sovryn-exit-fee probe-moc-redeem-free-doc probe-dex-quote-floor probe-standing-approvals coverage license-check fmt-check
+.PHONY: all test moc dex help check ci check-deploy build build-deploy slither moc-none moc-layerbank moc-tropykus moc-sovryn dex-none dex-tropykus dex-sovryn dex-layerbank invariants invariants-layerbank invariants-sovryn fork fork-none fork-tropykus fork-sovryn fork-layerbank fork-dex-path probe-sovryn-exit-fee probe-moc-redeem-free-doc probe-dex-quote-floor probe-standing-approvals probe-handler-row-gas coverage license-check fmt-check
 
 all: help
 
@@ -233,6 +235,22 @@ probe-standing-approvals:
 		$(if $(PROBE_MATCH),--match-test $(PROBE_MATCH),) \
 		--fork-url $$RSK_MAINNET_RPC_URL $(PROBE_VERBOSITY) -j 1
 
+# R134 gas of one purchased row per shipped handler (excluded from check/fork/CI). One contract per
+# handler, size and kind, so each batch runs in its own transaction from `setUp` with a cold access list
+# (`--isolate` would do the same but breaks the deploy script's console.log). Pinned so the table
+# reproduces. PROBE_CONTRACT narrows the run, for example PROBE_CONTRACT='RowGas_DOC_idle_.*'.
+probe-handler-row-gas:
+	@echo "Measuring gas per purchased row at block $(FORK_BLOCK_ROW_GAS)..."
+	@set -a; [ -f .env ] && . ./.env; set +a; \
+	if [ -z "$$RSK_MAINNET_RPC_URL" ]; then \
+		echo "error: RSK_MAINNET_RPC_URL is not set. Add it to .env or export it."; \
+		exit 1; \
+	fi; \
+	SWAP_TYPE=dexSwaps LENDING_PROTOCOL=layerbank EXPECTED_LENDING_PROTOCOL=layerbank STABLECOIN_TYPE=USDRIF \
+	forge test --match-path "test/mainnet-debug/handler-row-gas/**" \
+		$(if $(PROBE_CONTRACT),--match-contract '$(PROBE_CONTRACT)',) \
+		--fork-url $$RSK_MAINNET_RPC_URL --fork-block-number $(FORK_BLOCK_ROW_GAS) $(PROBE_VERBOSITY) -j 1
+
 # R51 Dex quote-vs-floor table (excluded from check/fork/CI). Prices every shipped path against the live
 # pools at FORK_BLOCK_DEX_QUOTE and compares each row with the oracle-derived governance floor.
 probe-dex-quote-floor:
@@ -310,6 +328,7 @@ help:
 	@echo "  make probe-moc-redeem-free-doc # R71: live MoC redeemFreeDoc alone (no redeemDocRequest)"
 	@echo "  make probe-dex-quote-floor     # R51: live Dex pool quotes vs the oracle floor, at a pinned block"
 	@echo "  make probe-standing-approvals  # R83: allowance-decrement facts and standing-approval reachability"
+	@echo "  make probe-handler-row-gas     # R134: gas of one purchased row for each shipped handler, at a pinned block"
 	@echo ""
 	@echo "Environment variables:"
 	@echo "  SWAP_TYPE: mocSwaps (default) or dexSwaps"
