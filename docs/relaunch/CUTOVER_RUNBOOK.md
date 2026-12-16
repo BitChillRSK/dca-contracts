@@ -162,9 +162,12 @@ always reverts.
      `DcaManager__MinPurchasePeriodSet`, `DcaManager__MaxSchedulesPerTokenSet`,
      `DcaManager__TokenMinPurchaseAmountSet` and `OwnershipTransferStarted`. Every one must come from
      the deploy script, with its planned arguments, and there must be no other.
-   - Any difference, any event that the deploy script did not emit, or an `owner()` or `pendingOwner()`
-     that is not as above, means stop: do not publish addresses and do not enable the keeper. Follow
-     **Abort / rollback**.
+   - The scan window ends at the last accept. Any difference from the step 2 record, any event that the
+     deploy script did not emit with its planned arguments, or an `owner()` or `pendingOwner()` that is
+     not as above, means stop: do not publish addresses and do not enable the keeper. Follow
+     **Abort / rollback**. If every scanned event came from the script, the state can differ from the
+     record only through the script's own arguments, which steps 2 through 4 already check before the
+     accepts, so this step should normally pass.
 7. Publish addresses to `front-end`, `swapper-bot`, `data-api`, `bitchill-monitoring`,
    `metrics-dashboard`, and add them to [`ADDRESSES.md`](../../ADDRESSES.md).
 8. Enable bot ticks only after a successful dry-run simulation against the new stack.
@@ -172,28 +175,35 @@ always reverts.
 ## Abort / rollback
 
 Immutable contracts: do not “patch.” Abort before Safe accept if verification or wiring is wrong
-(deployer EOA still owns until accept). After accept, recovery is new route indexes + user
-exit/re-entry (R13), never same-index overwrite or owner rescue.
+(deployer EOA still owns until accept). Never overwrite a same index or rescue funds as owner.
 
-If the checks after the accepts (step 6) find a difference, stop: publish nothing and keep the keeper
-off. Which fix applies depends on what differs:
+**A failure at step 6.** Nothing is published and no users exist yet. A failure at this step is one of:
+a wrong `owner()` or `pendingOwner()`, an event in the scan that the deploy script did not emit with its
+planned arguments, a value that differs from the step 2 record, or a wrong immutable value
+(`DcaManager.i_operationsAdmin`, or a handler's `i_dcaManager` or `i_stablecoin`). Steps 2 through 4
+check the immutable values before the accepts, so that last case should never reach step 6.
 
-- **A wrong `owner()` or a `pendingOwner()` that is not zero.** The current owner calls
-  `transferOwnership` and the incoming owner calls `acceptOwnership()` ([Ownership handoff](#ownership-handoff)).
-  If the deploying EOA is still the owner, it can propose the Safe again. If the Safe owns the contract
-  and a different address is pending, the Safe can call `transferOwnership` to replace the proposal.
-  Do not continue until `owner()` is the Safe and `pendingOwner()` is zero on all eight.
-- **A wrong setting.** The Safe, now the owner, corrects it through the normal setters (for example
-  `setFeeRateParams`, `setFeeCollector`, `setAmountOutMinimumPercent`, `setMocOracle`,
-  `setPurchasePath`, `setPurchasePathAllowed`, `addSwapper` and `revokeSwapper`, and the `DcaManager`
-  minimum and cap setters). Record the change, then run the step 6 checks again from the start,
-  including the event scan.
-- **A wrong assignment or an immutable value.** Handler assignment is add-only: `assignHandler`
-  reverts once a pair is assigned, and a route cannot be registered twice. Constructor values
-  (the manager, the stablecoin, the router, the lending venue) cannot change. The recovery is a new
-  route index with a new handler and `setDepositsPaused` on the wrong pair so that nothing new enters it.
-  No users exist at step 6. If the fault is found after addresses were published and users deposited,
-  users also exit and re-enter, as above.
+- **Owner only.** If the events are clean and the only fault is the ownership state, fix it in place. The
+  current owner calls `transferOwnership` and the incoming owner calls `acceptOwnership()`
+  ([Ownership handoff](#ownership-handoff)). The Safe can replace a wrong pending address the same way.
+  Repeat step 6 until `owner()` is the Safe and `pendingOwner()` is zero on all eight.
+- **Anything else: abandon the whole deployment, all eight contracts.** Do not publish or use the old
+  addresses. Run a new deployment from step 1. A correction would leave the unexpected event in the
+  history, and some changes cannot be undone: a handler assignment is add-only, a registered route
+  cannot be removed, and constructor values cannot change. A redeploy at this point costs gas and Safe
+  signatures only.
+- **If the scan found an event the script did not emit,** the deploying key acted outside the script.
+  Stop using that key and deploy with a new one.
+
+**After publication.** Once addresses are public or users have deposited, a redeploy is no longer free.
+A wrong setting is corrected by the Safe through the normal setters (for example `setFeeRateParams`,
+`setFeeCollector`, `setAmountOutMinimumPercent`, `setMocOracle`, `setPurchasePath`,
+`setPurchasePathAllowed`, `addSwapper` and `revokeSwapper`, and the `DcaManager` minimum and cap
+setters). A fault in one handler is recovered with a new route index and a new handler,
+`setDepositsPaused` on the faulty pair so that nothing new enters it, and user exit and re-entry
+(R13). That path applies to a handler-level fault only. A fault in `DcaManager` or `OperationsAdmin`
+cannot be fixed with a new route, because every route would still use the faulty contract. It needs a
+new deployment of the stack, and users exit the old one and re-enter the new one.
 
 ## Adding a handler after cutover
 
