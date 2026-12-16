@@ -148,10 +148,9 @@ abstract contract RowGasCase is Test {
         execGas -= gasleft();
         Vm.AccountAccess[] memory diff = vm.stopAndReturnStateDiff();
         _emit(label, kind, rows, ok, execGas, intrinsic);
-        if (!ok) {
-            console2.logBytes(ret);
-            return;
-        }
+        if (!ok) console2.logBytes(ret);
+        // A revert is not a gas figure. Fail the run so a later table cannot be copied from it.
+        require(ok, "measured purchase failed");
         Repriced memory r = _reprice(diff);
         console2.log(
             string.concat("ROWGASRSK ", label, " ", kind),
@@ -294,7 +293,7 @@ abstract contract RowGasCase is Test {
         }
     }
 
-    /// @dev A valid, deliberately loose caller minimum: one wei of rBTC per quoted batch input. It is
+    /// @dev A valid, deliberately loose caller minimum: 1 wei of rBTC for the whole batch. It is
     ///      positive, so the handler runs its scaling and its check; it is far below any real fill, so
     ///      the venue's own floor is what decides whether a batch buys. `quotedStablecoinIn` is the
     ///      batch's gross input, so the scaling is the identity.

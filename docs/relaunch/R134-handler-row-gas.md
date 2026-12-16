@@ -143,7 +143,8 @@ and the venue is a fixed cost per batch.
 
 **Fixed cost.** What differs between tokens is the batch's fixed part, which is the venue: about 485,000
 for DOC through Money on Chain, 314,000 for USDRIF (a two-pool swap) and 221,000 for USDT0 (one pool),
-each plus 170,000 to 173,000 more on a LayerBank handler (the lending deposit's and redeem's fixed part).
+each plus 170,000 to 173,000 more on a LayerBank handler (the lending redeem's fixed part; the deposit
+ran in `setUp`, outside this measurement).
 
 ### Two handlers in one transaction
 
@@ -228,10 +229,12 @@ is, to a good approximation, the sum of its groups' fixed costs. Size it as one 
 - **Minimum purchase only.** Every row is the token's minimum purchase, 25. Larger purchases, paused rows
   and rows with less than a purchase left are not measured.
 - **One schedule per user.** The common shape, and the one this measures. A buyer with several
-  schedules in the same batch rewrites the same rBTC credit slot on every row; Foundry charges about 100
-  for each repeat and Rootstock 5,000, so those rows cost up to about 4,900 more than the table says
+  schedules in the same batch rewrites the same rBTC credit slot on every row
   ([R79](./R79-coalesce-repeated-buyer-writes.md) found 11.6% of live rows share a buyer with another
-  row). The figures here are a lower bound in that respect.
+  row). In the steady state that slot is already nonzero, so Rootstock charges 5,000 for every write,
+  the same price as the one write already in this table. Foundry charges about 2,900 for the first
+  write in the transaction and about 100 for each later one, so a Foundry reading of a repeat-buyer
+  batch would sit below this table. The Foundry column stays the high figure for that shape too.
 - **Build profile.** The probe runs under the default (non-IR) profile. The shipped bytecode is built with
   `via_ir` ([R60](./R60-src-only-via-ir.md)), which R64 found cheaper on the manager side; the probe was
   not rerun under `FOUNDRY_PROFILE=deploy`, so the Foundry figures are slightly high on that account too.
