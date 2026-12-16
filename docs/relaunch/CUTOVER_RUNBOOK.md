@@ -231,13 +231,17 @@ through 4 check the immutable values before the accepts, so that last case shoul
 **Leaving an abandoned stack.** Stop new deposits first, then count. The owner of `OperationsAdmin`
 acts: the deploying EOA until the Safe accepts it, the Safe afterwards. If the deploying key acted
 outside the script and the Safe is the pending owner of `OperationsAdmin`, the Safe accepts it first
-and acts instead. Pause deposits on every assigned pair (`setDepositsPaused`) and revoke every swapper
-(`revokeSwapper` for `INITIAL_SWAPPER` and for any swapper the scan found), so that no one can run
+and acts instead. `OperationsAdmin` can check a known route or swapper but cannot list them, and an
+early abort has no step 6 scan, so first scan `OperationsAdmin__HandlerAssigned`,
+`OperationsAdmin__SwapperAdded` and `OperationsAdmin__SwapperRevoked` from deployment to a recent
+block. Pause deposits on every pair assigned in that scan (`setDepositsPaused`) and revoke every swapper
+it shows as still added (`revokeSwapper`, `INITIAL_SWAPPER` included), so that no one can run
 purchases or hold the protected window open: a swapper can reopen the window and so block most
 withdrawals. Both setters revert on a pair already paused or a swapper already revoked, which would
 roll back a whole Safe batch, so build the batch from `areDepositsPaused` and `isSwapper` and leave out
 what is already done. Confirm each pause with `areDepositsPaused` and each revocation with
-`isSwapper`. Then read `getSchedulesCreatedCount()` on the old `DcaManager` and the
+`isSwapper`, then scan the same three events again from that block to a block after the pauses and
+revocations, and repeat for anything new. Then read `getSchedulesCreatedCount()` on the old `DcaManager` and the
 `DcaManager__DcaScheduleCreated` events up to a block after the pauses. If the count is not zero, list
 the depositors and announce on the project's channels that the addresses were never in service and
 that those schedules should be withdrawn. Do not enable the keeper on the old stack. Withdrawals stay
