@@ -124,6 +124,8 @@ always reverts.
      `getMocOracle()` and `getAmountOutMinimumPercent()`;
    - on each handler, `getFeeSettings()` and `getFeeCollector()`;
    - `isSwapper(INITIAL_SWAPPER)`;
+   - on each of the eight contracts, `owner()` (the deploying EOA) and `pendingOwner()` (the Safe),
+     so that the Safe never signs an accept for a proposal to a wrong address;
    - on `DcaManager`, `getTokenMinPurchaseAmount` for each token, `getMinPurchasePeriod()` and
      `getMaxSchedulesPerToken()`.
 3. Confirm Dex `getSwapPath()` on each Dex handler matches the intended route (constructor
@@ -138,7 +140,7 @@ always reverts.
    | USDT0 | 6 | `25e6` | `250e6` |
 
    Check every encoded amount in a Safe transaction against this table before signing.
-5. Only once steps 2 through 4 pass: from the Safe, `acceptOwnership()` on `OperationsAdmin`,
+5. Only once steps 2 through 4 pass, including `pendingOwner()` being the Safe on all eight: from the Safe, `acceptOwnership()` on `OperationsAdmin`,
    `DcaManager`, and all six handlers.
 6. Verify the result of the accepts. Until each accept landed, the deploying EOA was still owner and
    could change configuration, and nothing in steps 2 through 4 covers that window. It could also have
@@ -146,7 +148,8 @@ always reverts.
    (`INITIAL_SWAPPER` included). After all eight accepts:
    - On each of the eight contracts (`OperationsAdmin`, `DcaManager` and the six handlers), read
      `owner()` and `pendingOwner()`. `owner()` must be the Safe and `pendingOwner()` must be the zero
-     address.
+     address. `acceptOwnership()` emits `OwnershipTransferred`, which the event scan below does not
+     list.
    - Read again every value recorded in step 2, and the links and identities that step 2 checks
      (`i_operationsAdmin()`, `i_dcaManager()`, `i_stablecoin()`), and compare each with the record made
      before acceptance.
@@ -165,9 +168,9 @@ always reverts.
    - The scan window ends at the last accept. Any difference from the step 2 record, any event that the
      deploy script did not emit with its planned arguments, or an `owner()` or `pendingOwner()` that is
      not as above, means stop: do not publish addresses and do not enable the keeper. Follow
-     **Abort / rollback**. If every scanned event came from the script, the state can differ from the
-     record only through the script's own arguments, which steps 2 through 4 already check before the
-     accepts, so this step should normally pass.
+     **Abort / rollback**. The step 2 record is taken after the script has run. If every scanned event
+     came from the script, the state can therefore differ from the record only through a transaction
+     after the last accept, so this step should normally pass.
 7. Publish addresses to `front-end`, `swapper-bot`, `data-api`, `bitchill-monitoring`,
    `metrics-dashboard`, and add them to [`ADDRESSES.md`](../../ADDRESSES.md).
 8. Enable bot ticks only after a successful dry-run simulation against the new stack.
@@ -175,25 +178,42 @@ always reverts.
 ## Abort / rollback
 
 Immutable contracts: do not “patch.” Abort before Safe accept if verification or wiring is wrong
-(deployer EOA still owns until accept). Never overwrite a same index or rescue funds as owner.
+(deployer EOA still owns until accept). Never overwrite an existing route index or rescue funds as owner.
 
 **A failure at step 6.** Nothing is published and no users exist yet. A failure at this step is one of:
 a wrong `owner()` or `pendingOwner()`, an event in the scan that the deploy script did not emit with its
 planned arguments, a value that differs from the step 2 record, or a wrong immutable value
-(`DcaManager.i_operationsAdmin`, or a handler's `i_dcaManager` or `i_stablecoin`). Steps 2 through 4
-check the immutable values before the accepts, so that last case should never reach step 6.
+(for example `DcaManager.i_operationsAdmin`, a handler's `i_dcaManager` or `i_stablecoin`, or a
+handler's venue addresses: the router, WRBTC, the MoC proxy, the LayerBank aToken and Pool). Steps 2
+through 4 check the immutable values before the accepts, so that last case should never reach step 6.
 
-- **Owner only.** If the events are clean and the only fault is the ownership state, fix it in place. The
-  current owner calls `transferOwnership` and the incoming owner calls `acceptOwnership()`
-  ([Ownership handoff](#ownership-handoff)). The Safe can replace a wrong pending address the same way.
-  Repeat step 6 until `owner()` is the Safe and `pendingOwner()` is zero on all eight.
+- **A missing accept.** With a clean scan, the Safe may simply not have accepted on some contract:
+  `owner()` is still the deploying EOA there and `pendingOwner()` is the Safe. The Safe calls
+  `acceptOwnership()` on those contracts. Repeat step 6, with the scan window ending at the new last
+  accept.
+- **A proposal by the Safe after its last accept.** With a clean scan, `pendingOwner()` can also be
+  non-zero because the Safe itself proposed a new owner after its last accept. The Safe cancels with
+  `transferOwnership(address(0))`, which `Ownable2Step` allows, and the team finds out why the Safe made
+  the proposal. Record both Safe transactions with their hashes. Repeat step 6, with the scan window
+  extended to include these two transactions and no others. The deploying EOA sends nothing in either
+  case.
 - **Anything else: abandon the whole deployment, all eight contracts.** Do not publish or use the old
-  addresses. Run a new deployment from step 1. A correction would leave the unexpected event in the
-  history, and some changes cannot be undone: a handler assignment is add-only, a registered route
+  addresses. Run **Deploy** again, then **After broadcast** from step 1. This includes a
+  `pendingOwner()` that is anything other than the Safe or zero, and every other case that would need
+  `transferOwnership` from the deploying EOA: with a clean scan it cannot occur, because it needs an
+  `OwnershipTransferStarted` event outside the plan. A correction would leave the unexpected event in
+  the history, and some changes cannot be undone: a handler assignment is add-only, a registered route
   cannot be removed, and constructor values cannot change. A redeploy at this point costs gas and Safe
   signatures only.
-- **If the scan found an event the script did not emit,** the deploying key acted outside the script.
-  Stop using that key and deploy with a new one.
+- **For each unexpected event, identify the transaction sender** before anything else. Then:
+  - the deploying EOA: it acted outside the script. Stop using that key and deploy with a new one;
+  - the swapper key (`INITIAL_SWAPPER`), which can switch the active Dex path: the keeper is not running
+    at step 6, so any transaction from that key is outside the plan. Replace the key before the new
+    deployment, by setting a new `INITIAL_SWAPPER` (**Preconditions**, item 8);
+  - the Safe, which owns each contract from its own accept onwards and can emit configuration events on
+    the contracts it has already accepted: it was a Safe transaction outside the release plan, so find
+    out why before going on;
+  - any other sender: an access-control fault. Stop and investigate before deploying again.
 
 **After publication.** Once addresses are public or users have deposited, a redeploy is no longer free.
 A wrong setting is corrected by the Safe through the normal setters (for example `setFeeRateParams`,
