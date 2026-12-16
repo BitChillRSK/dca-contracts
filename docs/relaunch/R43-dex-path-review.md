@@ -15,7 +15,7 @@ This corrects how section 3 below describes the loss from sandwiching. The contr
   batch's `minRbtcOut` ([R51](./R51-per-batch-min-rbtc-out.md)), whichever is higher.
 - **The keeper's policy is operational.** The keeper (the swapper bot, off-chain) sets each batch's
   minimum output so that a purchase costing more than 0.75% in pool fees and price impact, against the
-  pools' price at its quote block, cannot succeed, and never more than 0.5% below its own quote
+  pools' price at its quote block, cannot succeed
   ([execution policy](../DEX-CAPACITY-POLICY.md#execution)). It quotes, and checks the quote against the
   oracle, before sending, and it broadcasts through the public mempool, so it cannot see transaction
   ordering at inclusion. The contract enforces the minimum the keeper supplies, scaled to the actual input, but not the policy

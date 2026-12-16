@@ -285,8 +285,8 @@ Other deliberate availability trade-offs:
   oracle-implied output in the release configuration (the owner can set it between 95% and 100%). How the
   keeper chooses `minRbtcOut` is off-chain policy that the contract does not check. The keeper (the
   swapper bot) sets it so that a purchase costing more than 0.75% in pool fees and price impact,
-  against the pools' price at its quote block, cannot succeed, and never more than 0.5% below its own
-  quote ([execution policy](./docs/DEX-CAPACITY-POLICY.md#execution)). It quotes, and checks the quote
+  against the pools' price at its quote block, cannot succeed
+  ([execution policy](./docs/DEX-CAPACITY-POLICY.md#execution)). It quotes, and checks the quote
   against the oracle, before sending, and it broadcasts through the public mempool, so it cannot see the
   ordering of transactions at inclusion. The loss normally stops at the keeper's minimum. When that
   minimum is stale or looser than the policy intends, value can be taken down to the floor.

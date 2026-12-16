@@ -216,12 +216,16 @@ through 4 check the immutable values before the accepts, so that last case shoul
   on every assigned pair of the old stack (`setDepositsPaused`), accepting `OperationsAdmin` first if the
   Safe is its pending owner, and revoke every swapper on it (`revokeSwapper` for `INITIAL_SWAPPER` and
   for any swapper the scan found), so that no one can run purchases or hold the protected window open:
-  a swapper can reopen the window and so block most withdrawals. Confirm each pause with
+  a swapper can reopen the window and so block most withdrawals. Both setters revert on a pair already paused or a
+  swapper already revoked, which would roll back a whole Safe batch, so build the batch from
+  `areDepositsPaused` and `isSwapper` and leave out what is already done. Confirm each pause with
   `areDepositsPaused`. Then read `getSchedulesCreatedCount()` on the old `DcaManager` and the
   `DcaManager__DcaScheduleCreated` events up to a block after the pauses. If the count is not zero, list
   the depositors and announce on the project's channels that the addresses were never in service and
   that those schedules should be withdrawn. Do not enable the keeper on the old stack. Withdrawals stay
-  open: no owner function blocks a withdrawal or moves a user's funds. If the Safe cannot own
+  open: no owner function blocks a withdrawal or moves a user's funds. Revoking a swapper does not end a
+  protected window it already opened, so read `getUserMutationsAllowedFromBlock()` and, if that block is
+  still ahead, wait for it before the announcement (at most five blocks). If the Safe cannot own
   `OperationsAdmin`, the pause and revoke powers stay with the deploying key: check the count and
   announce at once, without waiting for a pause.
 - **For each unexpected event, identify its caller** before anything else: the `msg.sender` of the
