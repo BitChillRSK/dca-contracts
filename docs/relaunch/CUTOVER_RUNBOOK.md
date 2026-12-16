@@ -115,7 +115,8 @@ always reverts.
    Uniswap router and WRBTC, the LayerBank aToken and Pool, and their implementations where they are
    proxies. A code-length or interface check cannot show that a compatible contract behaves correctly.
    A manager that merely returns the same registry does not establish canonical manager identity.
-   Record the addresses and check results before Safe acceptance or consumer publication.
+   Record the addresses and check results before Safe acceptance or consumer publication. Also record
+   the values that steps 3 and 4 read, because step 6 compares against this record.
 3. Confirm Dex `getSwapPath()` on each Dex handler matches the intended route (constructor
    already allowlisted it).
 4. Confirm `isSwapper(INITIAL_SWAPPER)` and that `getTokenMinPurchaseAmount` for each token equals
@@ -130,15 +131,51 @@ always reverts.
    Check every encoded amount in a Safe transaction against this table before signing.
 5. Only once steps 2 through 4 pass: from the Safe, `acceptOwnership()` on `OperationsAdmin`,
    `DcaManager`, and all six handlers.
-6. Publish addresses to `front-end`, `swapper-bot`, `data-api`, `bitchill-monitoring`,
+6. Verify the result of the accepts. Until each accept landed, the deploying EOA was still owner and
+   could change configuration, and nothing in steps 2 through 4 covers that window. After all eight
+   accepts:
+   - On each of the eight contracts (`OperationsAdmin`, `DcaManager` and the six handlers), read
+     `owner()` and `pendingOwner()`. `owner()` must be the Safe and `pendingOwner()` must be the zero
+     address.
+   - Run the checks of steps 2 through 4 again, against the same recorded values: the registry and
+     manager links (`i_operationsAdmin()`, `i_dcaManager()`, `i_stablecoin()`); the route classes
+     (`getRouteClass`) and handler assignments (`getHandler` for every token and route index, with
+     `areDepositsPaused` for each pair); each Dex handler's `getSwapPath()` and
+     `isPurchasePathAllowed` for the allowlisted paths; each Dex handler's `getMocOracle()` and
+     `getAmountOutMinimumPercent()`; each handler's `getFeeSettings()` and `getFeeCollector()`;
+     `isSwapper(INITIAL_SWAPPER)`; and on `DcaManager` `getTokenMinPurchaseAmount` for each token,
+     `getMinPurchasePeriod()` and `getMaxSchedulesPerToken()`.
+   - Compare every value with the record made before acceptance. Any difference, or an `owner()` or
+     `pendingOwner()` that is not as above, means stop: do not publish addresses and do not enable the
+     keeper. Follow **Abort / rollback**.
+7. Publish addresses to `front-end`, `swapper-bot`, `data-api`, `bitchill-monitoring`,
    `metrics-dashboard`, and add them to [`ADDRESSES.md`](../../ADDRESSES.md).
-7. Enable bot ticks only after a successful dry-run simulation against the new stack.
+8. Enable bot ticks only after a successful dry-run simulation against the new stack.
 
 ## Abort / rollback
 
 Immutable contracts: do not “patch.” Abort before Safe accept if verification or wiring is wrong
 (deployer EOA still owns until accept). After accept, recovery is new route indexes + user
 exit/re-entry (R13), never same-index overwrite or owner rescue.
+
+If the checks after the accepts (step 6) find a difference, stop: publish nothing and keep the keeper
+off. Which fix applies depends on what differs:
+
+- **A wrong `owner()` or a `pendingOwner()` that is not zero.** The current owner calls
+  `transferOwnership` and the incoming owner calls `acceptOwnership()` ([Ownership handoff](#ownership-handoff)).
+  If the deploying EOA is still the owner, it can propose the Safe again. If the Safe owns the contract
+  and a different address is pending, the Safe can call `transferOwnership` to replace the proposal.
+  Do not continue until `owner()` is the Safe and `pendingOwner()` is zero on all eight.
+- **A wrong setting.** The Safe, now the owner, corrects it through the normal setters (for example
+  `setFeeRateParams`, `setFeeCollector`, `setAmountOutMinimumPercent`, `setMocOracle`,
+  `setPurchasePath`, `setPurchasePathAllowed`, `addSwapper` and `revokeSwapper`, and the `DcaManager`
+  minimum and cap setters). Record the change, then run the step 6 checks again from the start. Also
+  read the event logs of every contract for other changes made while the deploying EOA was owner.
+- **A wrong assignment or an immutable value.** Handler assignment is add-only: `assignHandler`
+  reverts once a pair is assigned, and a route cannot be registered twice. Constructor values
+  (the manager, the stablecoin, the router, the lending venue) cannot change. The recovery is a new
+  route index with a new handler, `setDepositsPaused` on the wrong pair so that nothing new enters it,
+  and user exit and re-entry, as above.
 
 ## Adding a handler after cutover
 
