@@ -150,7 +150,8 @@ always reverts.
      `owner()` and `pendingOwner()`. `owner()` must be the Safe and `pendingOwner()` must be the zero
      address. `acceptOwnership()` emits `OwnershipTransferred`, which the event scan below does not
      list.
-   - Read again every value recorded in step 2, and the links and identities that step 2 checks
+   - Read again every value recorded in step 2 except `owner()` and `pendingOwner()`, which change at
+     the accepts and are checked above, and the links and identities that step 2 checks
      (`i_operationsAdmin()`, `i_dcaManager()`, `i_stablecoin()`), and compare each with the record made
      before acceptance.
    - Read the configuration events of all eight contracts, from deployment to the last accept. Point
@@ -195,11 +196,12 @@ through 4 check the immutable values before the accepts, so that last case shoul
   non-zero because the Safe itself proposed a new owner after its last accept. The Safe cancels with
   `transferOwnership(address(0))`, which `Ownable2Step` allows, and the team finds out why the Safe made
   the proposal. Record both Safe transactions with their hashes. Repeat step 6, with the scan window
-  extended to include these two transactions and no others. The deploying EOA sends nothing in either
+  extended to the cancellation: the Safe's proposal and its cancellation are the only events allowed
+  in it beyond the script's. The deploying EOA sends nothing in either
   case.
 - **Anything else: abandon the whole deployment, all eight contracts.** Do not publish or use the old
-  addresses. Run **Deploy** again, then **After broadcast** from step 1. This includes a
-  `pendingOwner()` that is anything other than the Safe or zero, and every other case that would need
+  addresses. Run **Deploy** again, then **After broadcast** from step 1. This includes, while the deploying EOA is
+  still owner, a `pendingOwner()` that is anything other than the Safe, and every other case that would need
   `transferOwnership` from the deploying EOA: with a clean scan it cannot occur, because it needs an
   `OwnershipTransferStarted` event outside the plan. A correction would leave the unexpected event in
   the history, and some changes cannot be undone: a handler assignment is add-only, a registered route
