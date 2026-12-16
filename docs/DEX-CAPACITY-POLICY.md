@@ -229,8 +229,8 @@ on-chain floor, or it reverts.
 
 The floor is a backstop for a missing, stale or hostile keeper minimum. It is not the price standard: a
 purchase can meet a 97% floor and still cost far more than 0.75%. The keeper's minimum enforces the
-standard, but only as off-chain policy: the contract does not enforce it. The keeper sends through the
-public mempool and checks its quote before sending, so it cannot see transaction ordering at inclusion.
+standard, but only as off-chain policy: the contract does not enforce it. The keeper quotes and checks
+before sending, through the public mempool, so it cannot see transaction ordering at inclusion.
 An account that moves a pool around the weekly transaction (a sandwich) can make a purchase execute at a
 worse price than the quote, as far down as the minimum the keeper set or, if that minimum is stale or
 looser, the on-chain floor. This applies to the USDRIF and USDT0 routes only, not to DOC through Money

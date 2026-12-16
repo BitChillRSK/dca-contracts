@@ -13,11 +13,13 @@ This corrects how section 3 below describes the loss from sandwiching. The contr
   configuration sets the oracle floor to 97% of the oracle-implied output, and the owner can set it
   between 95% and 100% ([R126](./R126-dex-floor-cap.md)). The contract enforces only that floor and the
   batch's `minRbtcOut` ([R51](./R51-per-batch-min-rbtc-out.md)), whichever is higher.
-- **The keeper's tolerance is operational.** The keeper (the swapper bot, off-chain) sets each batch's
-  minimum output 0.5% below its own quote and broadcasts through the public mempool. It checks its quote
-  against the oracle before sending, so it cannot see transaction ordering at inclusion. The contract does
-  not enforce this tolerance. When the keeper's minimum is stale or looser, value can be taken down to the
-  97% floor.
+- **The keeper's minimum is operational.** The keeper (the swapper bot, off-chain) sets each batch's
+  minimum output so that a purchase costing more than 0.75% in pool fees and price impact, against the
+  pools' price at its quote block, cannot succeed, and never more than 0.5% below its own quote
+  ([execution policy](../DEX-CAPACITY-POLICY.md#execution)). It quotes, and checks the quote against the
+  oracle, before sending, and it broadcasts through the public mempool, so it cannot see transaction
+  ordering at inclusion. The contract does not enforce this minimum. The loss normally stops there. When
+  the minimum is stale or looser than the policy intends, value can be taken down to the 97% floor.
 - **The loss is not only a revert.** An account can move a thin pool to just above the batch minimum, let
   the batch execute at that worse price, and reverse its position afterwards (a sandwich). Users receive
   less rBTC and the account keeps the difference, less pool fees and gas. Moving the pool past the minimum

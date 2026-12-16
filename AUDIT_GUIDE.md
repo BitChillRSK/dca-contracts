@@ -281,13 +281,15 @@ Other deliberate availability trade-offs:
   moves.
 
   Two bounds apply, and only one is in the contract. The keeper (the swapper bot, off-chain) sets each
-  batch's minimum output 0.5% below its own quote and broadcasts through the public mempool. It checks
-  its quote against the oracle before sending, so it cannot see the ordering of transactions at
-  inclusion, and the contract does not enforce that tolerance. The contract's bound is the oracle floor:
-  the swap must return at least the higher of the batch minimum and the floor, which is 97% of the
-  oracle-implied output in the release configuration (the owner can set it between 95% and 100%). When
-  the keeper's minimum is stale or looser than its tolerance, value can therefore be taken down to the
-  floor.
+  batch's minimum output so that a purchase costing more than 0.75% in pool fees and price impact,
+  against the pools' price at its quote block, cannot succeed, and never more than 0.5% below its own
+  quote ([execution policy](./docs/DEX-CAPACITY-POLICY.md#execution)). It quotes, and checks the quote
+  against the oracle, before sending, and it broadcasts through the public mempool, so it cannot see the
+  ordering of transactions at inclusion. The contract does not enforce that minimum. The contract's bound
+  is the oracle floor: the swap must return at least the higher of the batch minimum and the floor,
+  which is 97% of the oracle-implied output in the release configuration (the owner can set it between
+  95% and 100%). The loss normally stops at the keeper's minimum. When that minimum is stale or looser
+  than the policy intends, value can be taken down to the floor.
 
   This applies to the Dex routes only (USDRIF and USDT0, once enabled). DOC purchases through Money on
   Chain have no pool to move.
