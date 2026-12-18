@@ -3,11 +3,11 @@ SWAP_TYPE ?= mocSwaps
 LENDING_PROTOCOL ?= tropykus
 STABLECOIN_TYPE ?= DOC
 # Forge clap allows only one --no-match-path. Local/CI skip mainnet-debug; forks also skip ai-generated
-# (mocks + vm.prank with raw addresses → RPC 429 and revert-depth failures).
+# and zealynx (mocks + vm.prank with raw addresses → RPC 429 and revert-depth failures).
 # Invariants are a dedicated `make invariants*` lane (64×512 calls) — do not fold them into every unit run.
 # ComparePurchaseMethods is Anvil-noop / mainnet-only and is not a CI gate.
 TEST_CMD := forge test --no-match-test invariant --no-match-contract ComparePurchaseMethods --no-match-path "test/mainnet-debug/**" -j 1
-FORK_TEST_CMD := forge test --no-match-test invariant --no-match-contract ComparePurchaseMethods --no-match-path "test/{mainnet-debug,ai-generated}/**" -j 1
+FORK_TEST_CMD := forge test --no-match-test invariant --no-match-contract ComparePurchaseMethods --no-match-path "test/{mainnet-debug,ai-generated,zealynx}/**" -j 1
 # Rootstock mainnet 2026-04-05, comfortably before Tropykus paused kDOC mint. Measured by bisecting
 # mint on a fork: block 8739512 (2026-04-16 16:20 UTC) still mints, 8740674 (2026-04-17 00:13 UTC)
 # reverts with kToken error "C2". Do not raise this past 8739512.

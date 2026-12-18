@@ -1958,7 +1958,11 @@ abstract contract Properties is PropertiesAsserts, Snapshots {
                     "SP-28: lending batch funded more than debit + one share per row"
                 );
                 if (floorApplies) {
-                    gt((s.q[k] + 1) * BTC_PRICE_USD, s.gNom[k], "SP-28: lending batch under-funded without a loss");
+                    gt(
+                        (s.q[k] + s.batchesOn[k]) * BTC_PRICE_USD,
+                        s.gNom[k],
+                        "SP-28: lending batch under-funded without a loss"
+                    ); // ZEALYNX-FIX: one MoC rBTC floor per batch, not per route
                 }
             }
         }
@@ -1993,8 +1997,15 @@ abstract contract Properties is PropertiesAsserts, Snapshots {
 
     /// @notice SP-31: each account's credit is exactly Σ floor(Q·(x − fee(x))/G) over its rows, plus floor(Q·ΣF/G) for the collector
     function property_batchCreditsExact(BRow[] memory rows, BatchSim memory s) internal {
-        if (s.foreign) return;
+        w31_calls++; // ZEALYNX-WITNESS
+        if (s.foreign) {
+            w31_skipForeign++; // ZEALYNX-WITNESS
+            return;
+        }
         for (uint256 k; k < 5; k++) {
+            if (s.batchesOn[k] > 1) {
+                w31_skipTwoBatchesOneHandler++; // ZEALYNX-WITNESS
+            }
             if (s.batchesOn[k] != 1 || s.gFund[k] == 0 || s.qFell[k]) continue;
             uint256[4] memory expected = _expectedCredits(rows, s, k);
             for (uint256 a; a < 4; a++) {
@@ -2006,6 +2017,101 @@ abstract contract Properties is PropertiesAsserts, Snapshots {
                 }
                 eq(c - b, expected[a], "SP-31: rBTC credit != floor(Q * net / G)");
             }
+            _witSP31(rows, s, k); // ZEALYNX-WITNESS
+        }
+    }
+
+    // ―――――――――― ZEALYNX-WITNESS (test-only): reachability counters for SP-31 ――――――――――
+    // Each counter sits on its own source line so the engines' line-hit coverage counts how often
+    // SP-31 completed its check on each batch shape. Counters never feed an assertion.
+    uint256 internal w31_calls;
+    uint256 internal w31_skipForeign;
+    uint256 internal w31_skipTwoBatchesOneHandler;
+    uint256 internal w31_checked;
+    uint256 internal w31_multiRow;
+    uint256 internal w31_distinctX;
+    uint256 internal w31_repeated;
+    uint256 internal w31_clamped;
+    uint256 internal w31_repeatedClamped;
+    uint256 internal w31_varFeeDistinct;
+    uint256 internal w31_varFeeRepeated;
+    uint256 internal w31_lending;
+    uint256 internal w31_lendingRepeated;
+    uint256 internal w31_dex;
+    uint256 internal w31_dexRepeated;
+    uint256 internal w31_dexLendingRepeated;
+    uint256 internal w31_acrossHandlers;
+    uint256 internal w31_acrossRepeated;
+    uint256 internal w31_collectorBuys;
+
+    function _witSP31(BRow[] memory rows, BatchSim memory s, uint256 k) internal {
+        w31_checked++;
+        bool rep;
+        for (uint256 a; a < 4; a++) {
+            if (s.rowsOf[a][k] >= 2) rep = true;
+        }
+        bool distinctX;
+        bool varDistinct;
+        uint256 x0 = type(uint256).max;
+        uint256 rate0 = type(uint256).max;
+        IPurchaseFees.FeeSettings memory fs = stateBefore.feeSettings[k];
+        for (uint256 i; i < rows.length; i++) {
+            if (rows[i].k != k || rows[i].x == 0) continue;
+            if (x0 == type(uint256).max) x0 = rows[i].x;
+            else if (rows[i].x != x0) distinctX = true;
+            uint256 rate = specFee(rows[i].x, fs) * 1e18 / rows[i].x;
+            if (rate0 == type(uint256).max) rate0 = rate;
+            else if (rate != rate0 && fs.minFeeRate < fs.maxFeeRate) varDistinct = true;
+        }
+        uint256 handlersInCall;
+        for (uint256 j; j < 5; j++) {
+            if (s.batchesOn[j] > 0) handlersInCall++;
+        }
+        if (s.rowsOn[k] >= 2) {
+            w31_multiRow++;
+        }
+        if (distinctX) {
+            w31_distinctX++;
+        }
+        if (rep) {
+            w31_repeated++;
+        }
+        if (s.clamped[k]) {
+            w31_clamped++;
+        }
+        if (rep && s.clamped[k]) {
+            w31_repeatedClamped++;
+        }
+        if (varDistinct) {
+            w31_varFeeDistinct++;
+        }
+        if (varDistinct && rep) {
+            w31_varFeeRepeated++;
+        }
+        if (routes[k].lending) {
+            w31_lending++;
+        }
+        if (routes[k].lending && rep) {
+            w31_lendingRepeated++;
+        }
+        if (routes[k].dex) {
+            w31_dex++;
+        }
+        if (routes[k].dex && rep) {
+            w31_dexRepeated++;
+        }
+        if (routes[k].dex && routes[k].lending && rep) {
+            w31_dexLendingRepeated++;
+        }
+        if (handlersInCall >= 2) {
+            w31_acrossHandlers++;
+        }
+        if (handlersInCall >= 2 && rep) {
+            w31_acrossRepeated++;
+        }
+        uint256 ci = _accountIndex(stateBefore.feeCollector[k]);
+        if (ci < 4 && s.rowsOf[ci][k] > 0) {
+            w31_collectorBuys++;
         }
     }
 

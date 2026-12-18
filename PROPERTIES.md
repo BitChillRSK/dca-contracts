@@ -29,8 +29,8 @@
 > with function names, ghosts, snapshot fields and wiring, is in `fizz_data/property-plan.md`. The source agent
 > IDs refer to `fizz_data/discovery/agent-*.md`.
 >
-> Totals: 106 properties (29 global, 77 specific). By priority: 59 HIGH, 36 MEDIUM, 11 LOW. By guarantee:
-> 84 SHOULD-HOLD, 22 EXPLORATORY.
+> Totals: 107 properties (29 global, 78 specific). By priority: 60 HIGH, 36 MEDIUM, 11 LOW. By guarantee:
+> 85 SHOULD-HOLD, 22 EXPLORATORY.
 
 ## Global Properties
 > Always-on invariants. Implemented as `public function property_*()` in `test/fizz/Properties.sol`.
@@ -120,6 +120,7 @@
 - [x] **SP-36** — A successful batch buys only live, unpaused, spec-due, unique rows of its own route. Each row's anchor moves to the newest due slot on its grid (today, if it was 0), so the row is not due again today. Only balance and anchor change, and only for bought rows. (Category: STATE_TRANSITION; Guarantee: SHOULD-HOLD — AUDIT_GUIDE §Scheduling (current UTC midnight, newest due slot, no catch-up); IDcaManager.batchBuyRbtc; G-12, G-13, G-15; x-ray I-10; After: batch, across; Priority: HIGH; Sources: ST-06)
 - [x] **SP-37** — Cadence, pause and balance refusals agree with the spec predicate. A spec-due, unpaused, funded single row is never refused for cadence, pause, balance, existence or route. (Category: STATE_TRANSITION; Guarantee: SHOULD-HOLD — IDcaManager.batchBuyRbtc "Eligibility starts at 00:00 UTC on the due day"; AUDIT_GUIDE "All transactions included within a due UTC day are equivalent"; G-12..G-14; After: failure branch of batch/across, probe_buyOne; Priority: HIGH; Sources: ST-08)
 - [x] **SP-38** — `setSchedulePaused(p)` leaves the flag at p and the anchor unchanged, and a same-value call changes nothing. A schedule paused before a successful batch keeps its balance and anchor. (Category: STATE_TRANSITION; Guarantee: SHOULD-HOLD — IDcaManager.setSchedulePaused "Setting the state it already holds is a no-op … A paused row in batchBuyRbtc reverts that handler's batch"; G-12; After: setSchedulePaused, batch, across; Priority: MEDIUM; Sources: ST-13)
+- [x] **SP-78** — When one `batchBuyRbtcAcrossHandlers` call sends two or more batches to the same handler (a shape SP-31 skips, since it checks only routes with one batch), each account's rBTC credit on every touched route equals its net funded weight times the call's measured output per funded unit: within 3 wei per row it owns plus 3, and 2 wei per batch for the collector. When one schedule appears in two batches of the call and the call succeeds, SP-27 and GL-17 hold inside it. Implemented in `test/fizz/handlers/ZealynxHandler.sol`; entry point `ZealynxFuzzTester`. (Category: HIGH_LEVEL; Guarantee: SHOULD-HOLD — same sources as SP-31; After: zealynx_acrossSameHandlerTwice; Priority: HIGH; Sources: Zealynx audit)
 
 ### rBTC claims
 

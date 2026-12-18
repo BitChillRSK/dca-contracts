@@ -1,5 +1,5 @@
 testMode: "assertion"
-prefix: "property_"
+prefix: "echidna_" # ZEALYNX-FIX: with "property_", assertion mode never calls the 29 public property_* checks
 seqLen: 100
 testLimit: 50000
 balanceContract: 0xffffffffffffffffffffffffffff
