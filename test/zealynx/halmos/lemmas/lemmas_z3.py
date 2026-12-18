@@ -1,10 +1,11 @@
-"""Machine check of the hand lemmas in ../LEMMAS.md over unbounded non-negative integers (z3 NIA).
+"""Machine check of the lemmas below (the integer math the Halmos specs rely on) over non-negative integers (z3 NIA).
 
 This checks the MATH, not the bytecode. It is sound for the production paths because every product in
 those formulas is checked arithmetic in 0.8.36 (a wrap reverts) and EVM DIV is floor division, so on a
 non-reverting path the EVM values equal these integer values. floor/ceil are encoded by their defining
 inequalities, so no division appears in the queries. Each lemma is proved by showing its negation UNSAT.
-Run: python -I lemmas_z3.py   (halmos venv python; z3-solver 4.12.6)
+Run: python -I lemmas_z3.py   (written against z3-solver 4.12.6, where L9 and L10 are `unknown` in one step and
+lemmas_z3_fee.py closes them; z3-solver 5.5.0 also proves them in one step)
 """
 import time
 from z3 import Ints, Int, Solver, And, Or, Not, Implies, unsat, sat, set_param

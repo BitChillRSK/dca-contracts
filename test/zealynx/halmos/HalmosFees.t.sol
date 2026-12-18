@@ -75,7 +75,7 @@ contract HalmosFeesTest is Test {
     // ---- P3b: tier selection: x <= L -> floor(M*x/B); L == 0 -> floor(m*x/B); m == M -> floor(M*x/B).
     /// Spec arithmetic is unchecked and ordered as in PurchaseFees.sol:197-215, with the same uint16/uint112
     /// storage widths, because halmos treats symbolic products as non-commutative uninterpreted functions.
-    /// No wrap for x < 2^96: numerator < 2^203, denominator < 2^110 (LEMMAS L9).
+    /// No wrap for x < 2^96: numerator < 2^203, denominator < 2^110 (lemma L9, lemmas/lemmas_z3_fee.py).
     function _flatSpec(uint256 x, uint256 rate) internal pure returns (uint256 f) {
         unchecked {
             f = x * uint256(uint16(rate)) / B;
