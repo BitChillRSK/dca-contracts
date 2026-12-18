@@ -3,11 +3,11 @@ SWAP_TYPE ?= mocSwaps
 LENDING_PROTOCOL ?= tropykus
 STABLECOIN_TYPE ?= DOC
 # Forge clap allows only one --no-match-path. Local/CI skip mainnet-debug; forks also skip ai-generated
-# (mocks + vm.prank with raw addresses → RPC 429 and revert-depth failures).
+# and zealynx (mocks + vm.prank with raw addresses → RPC 429 and revert-depth failures).
 # Invariants are a dedicated `make invariants*` lane (64×512 calls) — do not fold them into every unit run.
 # ComparePurchaseMethods is Anvil-noop / mainnet-only and is not a CI gate.
 TEST_CMD := forge test --no-match-test invariant --no-match-contract ComparePurchaseMethods --no-match-path "test/mainnet-debug/**" -j 1
-FORK_TEST_CMD := forge test --no-match-test invariant --no-match-contract ComparePurchaseMethods --no-match-path "test/{mainnet-debug,ai-generated}/**" -j 1
+FORK_TEST_CMD := forge test --no-match-test invariant --no-match-contract ComparePurchaseMethods --no-match-path "test/{mainnet-debug,ai-generated,zealynx}/**" -j 1
 # Rootstock mainnet 2026-04-05, comfortably before Tropykus paused kDOC mint. Measured by bisecting
 # mint on a fork: block 8739512 (2026-04-16 16:20 UTC) still mints, 8740674 (2026-04-17 00:13 UTC)
 # reverts with kToken error "C2". Do not raise this past 8739512.
@@ -26,7 +26,7 @@ PROBE_VERBOSITY ?= -vv
 PROBE_MATCH ?=
 
 # Targets
-.PHONY: all test moc dex help check ci check-deploy build build-deploy slither moc-none moc-layerbank moc-tropykus moc-sovryn dex-none dex-tropykus dex-sovryn dex-layerbank invariants invariants-layerbank invariants-sovryn fork fork-none fork-tropykus fork-sovryn fork-layerbank fork-dex-path probe-sovryn-exit-fee probe-moc-redeem-free-doc probe-dex-quote-floor probe-standing-approvals probe-handler-row-gas coverage license-check fmt-check
+.PHONY: all test moc dex help check ci check-deploy build build-deploy slither moc-none moc-layerbank moc-tropykus moc-sovryn dex-none dex-tropykus dex-sovryn dex-layerbank invariants invariants-layerbank invariants-sovryn fork fork-none fork-tropykus fork-sovryn fork-layerbank fork-dex-path probe-sovryn-exit-fee probe-moc-redeem-free-doc probe-dex-quote-floor probe-standing-approvals probe-handler-row-gas probe-zealynx coverage license-check fmt-check
 
 all: help
 
@@ -251,6 +251,20 @@ probe-handler-row-gas:
 		$(if $(PROBE_CONTRACT),--match-contract '$(PROBE_CONTRACT)',) \
 		--fork-url $$RSK_MAINNET_RPC_URL --fork-block-number $(FORK_BLOCK_ROW_GAS) $(PROBE_VERBOSITY) -j 1
 
+# Zealynx audit fork tests (test/mainnet-debug/zealynx/README.md). Each file rolls the fork to its own block. The gas
+# margin test measures whole transactions, so it runs on its own with --isolate and no block gas limit.
+probe-zealynx:
+	@echo "Running the Zealynx fork tests..."
+	@set -a; [ -f .env ] && . ./.env; set +a; \
+	if [ -z "$$RSK_MAINNET_RPC_URL" ]; then \
+		echo "error: RSK_MAINNET_RPC_URL is not set. Add it to .env or export it."; \
+		exit 1; \
+	fi; \
+	forge test --match-path "test/mainnet-debug/zealynx/**" --no-match-test test_20_gasMarginHoldsUnderOutsiderActions \
+		--fork-url $$RSK_MAINNET_RPC_URL $(PROBE_VERBOSITY) -j 1 && \
+	forge test --match-path "test/mainnet-debug/zealynx/**" --match-test test_20_gasMarginHoldsUnderOutsiderActions \
+		--isolate --disable-block-gas-limit --fork-url $$RSK_MAINNET_RPC_URL $(PROBE_VERBOSITY) -j 1
+
 # R51 Dex quote-vs-floor table (excluded from check/fork/CI). Prices every shipped path against the live
 # pools at FORK_BLOCK_DEX_QUOTE and compares each row with the oracle-derived governance floor.
 probe-dex-quote-floor:
@@ -329,6 +343,7 @@ help:
 	@echo "  make probe-dex-quote-floor     # R51: live Dex pool quotes vs the oracle floor, at a pinned block"
 	@echo "  make probe-standing-approvals  # R83: allowance-decrement facts and standing-approval reachability"
 	@echo "  make probe-handler-row-gas     # R134: gas of one purchased row for each shipped handler, at a pinned block"
+	@echo "  make probe-zealynx             # Zealynx audit fork tests: launch bundle, venue failures, keeper run, LayerBank books"
 	@echo ""
 	@echo "Environment variables:"
 	@echo "  SWAP_TYPE: mocSwaps (default) or dexSwaps"
