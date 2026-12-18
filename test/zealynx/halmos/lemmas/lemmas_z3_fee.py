@@ -72,9 +72,20 @@ prove("L10.5 the K step (G4 instance, P = F1*B, Q = (Fx+1)*B + M)",
 prove("L10.6 flat step: F = floor(Q/B), F1 = floor((Q+M)/B), 0 <= M < B => F <= F1 <= F+1",
       [Fx * B <= Q, Q < (Fx + 1) * B, F1 * B <= Q + M, Q + M < (F1 + 1) * B, M >= 0, M <= 500],
       And(Fx <= F1, F1 <= Fx + 1))
-#   Boundary x = L -> L+1: num(L+1) = M (L+1)^2 - (M-m), and M(L+1)^2 - (M-m) >= M L (L+1):
+#   Boundary x = L -> L+1: F(L) is on the flat segment, F(L+1) on the curve. With K = L+1, Z = M L, N1 = num(L+1):
+#   flat Fx*B <= Z < (Fx+1)*B, curve F1*K*B <= N1 < (F1+1)*K*B. Together with the curve (x > L) and flat (x+1 <= L)
+#   steps above, this covers every x >= 0.
 prove("L10.7 identity num(L+1) = M (L+1)^2 - (M-m)", [], num(L + 1) == M * (L + 1) * (L + 1) - (M - m))
 prove("L10.8 identity M(L+1)^2 - (M-m) - M L (L+1) = M L + m", [],
       M * (L + 1) * (L + 1) - (M - m) - M * L * (L + 1) == M * L + m)
-#   so N1 >= M*L*(L+1) = (L+1)*(M*L) and N1 <= M (L+1)^2 = (L+1)*(M*L) + (L+1)*M; with K' = L+1 > 0 the same
-#   G2/G4 + linear steps as L10.2/L10.4 give floor(ML/B) <= F(L+1) <= floor(ML/B) + 1.
+#   So N1 = K*Z + Z + m >= K*Z, and N1 <= M*K*K = K*(Z + M):
+bnd = cfg + [K == L + 1, Z == M * L, N1 == num(L + 1)]
+prove("L10.9 boundary: K*Z <= N1", bnd, K * Z <= N1)
+prove("L10.10 boundary: N1 <= K*(Z + M)", bnd, N1 <= K * (Z + M))
+#   F(L+1) >= F(L): K*(Fx*B) <= K*Z <= N1 < K*((F1+1)*B); cancelling K > 0 gives Fx*B < (F1+1)*B, then L10.2:
+prove("L10.11 boundary K step (lower)", [K == L + 1, L >= 0, Fx * B <= Z, K * Z <= N1, N1 < (F1 + 1) * K * B],
+      Fx * B < (F1 + 1) * B)
+#   F(L+1) <= F(L) + 1: K*(F1*B) <= N1 <= K*(Z + M); cancelling K > 0 gives F1*B <= Z + M; then, linear:
+prove("L10.12 boundary K step (upper)", [K == L + 1, L >= 0, F1 * K * B <= N1, N1 <= K * (Z + M)], F1 * B <= Z + M)
+prove("L10.13 F1*B <= Z + M, Z < (Fx+1)*B, M <= 500 => F1 <= Fx + 1",
+      [F1 * B <= Z + M, Z < (Fx + 1) * B, M >= 0, M <= 500], F1 <= Fx + 1)
