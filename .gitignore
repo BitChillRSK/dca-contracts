@@ -37,3 +37,6 @@ fizz_data/corpus_medusa/coverage/coverage_report.html
 fizz_data/corpus_echidna/
 # The Aderyn rule above would also hide the Fizz report.
 !fizz_data/report.md
+
+# Zealynx Echidna and Medusa runs (corpora, logs, crytic exports)
+zealynx_data/

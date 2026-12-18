@@ -83,3 +83,14 @@ ignore = [
     "src/layerbank/ILayerBankPool.sol",
     "src/layerbank/ILayerBankAToken.sol",
 ]
+
+# ZEALYNX (test-only): the engines target test/fizz only. Compile src + test/fizz (and their
+# imports) so crytic-compile/Slither do not analyse the whole test tree. Compiler settings are
+# inherited unchanged from [profile.default].
+[profile.zealynxfizz]
+test = "test/fizz"
+script = "test/fizz"
+
+[profile.zealynxsix]
+test = "test/zealynx/six"
+script = "test/zealynx/six"
