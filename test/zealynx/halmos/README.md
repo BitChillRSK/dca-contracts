@@ -38,7 +38,7 @@ computing the fee on the batch sum).
 ## Setup
 
 - Halmos 0.3.3: `pipx install halmos==0.3.3`. It runs `forge build` itself, so `forge` must be on `PATH`.
-- The lemma scripts need the z3 Python bindings: `pip install z3-solver`.
+- The lemma scripts need the z3 Python bindings: `pip install z3-solver` (written against 4.12.6; 5.5.0 gives the same verdicts and also closes L9 and L10 in one step).
 - If another build shares `out/`, give Halmos its own with `FOUNDRY_OUT=out-halmos FOUNDRY_CACHE_PATH=cache-halmos`
   and `--forge-build-out out-halmos`.
 

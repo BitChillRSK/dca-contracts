@@ -219,7 +219,8 @@ contract HalmosLendingBatchTest is Test {
     //      (called through the harness, never re-implemented): a covered row debits toShares(a) from its own
     //      buyer at weight a; an uncovered row debits all of that buyer's remaining shares at weight
     //      toStable(remaining). Nobody else's book moves, books == receipt shares, and the batch returns the
-    //      cash the pool actually paid. With LEMMAS L1-L7 these give the value properties for every input.
+    //      cash the pool actually paid. With lemmas L1-L7 (lemmas/lemmas_z3.py) these give the value
+    //      properties for every input.
 
     /// @dev Exact semantics of one batch row for a buyer holding `held` shares: returns what the buyer has
     ///      left. Covered: debit toShares(a), weight a. Uncovered: debit everything, weight toStable(held).
