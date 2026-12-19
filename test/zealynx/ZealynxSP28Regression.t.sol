@@ -2,7 +2,6 @@
 pragma solidity 0.8.36;
 
 import {ZealynxSameHandlerTest} from "./ZealynxSameHandler.t.sol";
-import {console2} from "forge-std/console2.sol";
 
 /// @notice ZEALYNX (test-only): regression for SP-28 with two batches on one MoC handler in one
 ///         `batchBuyRbtcAcrossHandlers` call (shrunk Echidna counterexample, zero delays). Each batch
@@ -18,8 +17,6 @@ contract ZealynxSP28Regression is ZealynxSameHandlerTest {
             948248961546734965088887609654701581443953
         );
         dcaManager_createDcaSchedule_clamped(757826, 549406660776464025756147485264444675916502047272, 1676, 0);
-        uint256 before = address(routes[1].handler).balance;
-        console2.log("LB DOC MoC handler rBTC before", before);
         zealynx_acrossSameHandlerTwice(
             472273559451232506561647063830939585510546,
             275017360672613689186877639007270894284657493375700401964,

@@ -77,7 +77,7 @@ contract HMockAToken {
 }
 
 /// @notice Aave-v3-style pool double: half-up rayDiv burn on withdraw (the live LayerBank rounding
-///         AUDIT_GUIDE.md:341-345 assumes), unlimited liquidity, index set by the test.
+///         AUDIT_GUIDE.md:361-363 assumes), unlimited liquidity, index set by the test.
 contract HMockPool {
     uint256 internal constant RAY = 1e27;
     HMockToken public immutable asset;
