@@ -101,3 +101,15 @@ script = "test/fizz"
 [profile.zealynxsix]
 test = "test/zealynx/six"
 script = "test/zealynx/six"
+
+# ZEALYNX (test-only): Kontrol proofs in test/zealynx/kontrol (see its README). Compiles src + that
+# folder only. Compiler settings are inherited unchanged from [profile.default], which is the build
+# that was proved. Separate out/cache so Kontrol's proof data (kout/proofs) stays apart from forge builds.
+[profile.zealynxkontrol]
+test = "test/zealynx/kontrol"
+script = "test/zealynx/kontrol"
+out = "kout"
+cache_path = "kcache"
+
+[profile.zealynxkontrol.fuzz]
+runs = 256
