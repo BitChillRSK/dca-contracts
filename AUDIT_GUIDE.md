@@ -16,8 +16,8 @@ path. It creates one `OperationsAdmin`, one `DcaManager`, and six handlers:
 | USDRIF | `IdleHandlerDex` | `LayerBankHandlerDex` | Uniswap V3 |
 | USDT0 | `IdleHandlerDex` | `LayerBankHandlerDex` | Uniswap V3 |
 
-In scope: the 17 implementation files under `src/`, the same scope as Kann Audits' review, about
-1,530 lines of code (1,531 nSLOC in Kann's count):
+In scope: the 17 implementation files under `src/`, the same scope as the Kann Audits and Zealynx Security
+reviews, about 1,530 lines of code (1,531 nSLOC in Kann's count):
 
 - `src/`: `BitChillOwnable`, `DcaManager`, `DcaManagerAccessControl`, `LendingHandler`,
   `OperationsAdmin`, `PurchaseFees`, `PurchaseMoc`, `PurchaseRbtc`, `PurchaseUniswap`,
@@ -358,6 +358,13 @@ Other deliberate availability trade-offs:
   No alternate recipient, wrapped claim, or owner rescue exists.
 - Dex input tokens must have at most 18 decimals. Fee-on-transfer tokens and asynchronous or partial
   lending redemptions are unsupported.
+- A listed stablecoin that starts charging the sender an extra fee on `transfer` is an accepted risk. An idle
+  withdrawal would then lower the handler's balance by more than it lowers the user's schedule balance, and
+  later withdrawals could fall short. None of the listed stablecoins does this today. A contract check that
+  reverts any payout whose balance change differs from the amount sent was written and not merged
+  ([#216](https://github.com/BitChillRSK/dca-contracts/pull/216)): it would stop every payout that carries the
+  surcharge, even while the handler can cover it, and idle users have no in-kind exit. The owner can pause
+  deposits on the affected route to limit new exposure.
 - LayerBank redemptions are sized for the Pool's current aToken burn rounding (Aave half-up `rayDiv`)
   and a liquidity index of at least one RAY. Upstream Aave v3 has since moved burns to round up. If the
   LayerBank Pool adopts that, a large share of LayerBank redemptions (purchases and withdrawals) revert
@@ -385,8 +392,8 @@ Other deliberate availability trade-offs:
 
 [`audits/README.md`](./audits/README.md) lists every report. Two manual reviews from 2025 cover the
 pre-relaunch code. The relaunch code has had three automated audits (Krait, Nethermind AuditAgent, and
-Pashov Audit Group's open-source solidity-auditor skill, October 2026) and one manual review, by
-Kann Audits (November 2026). The Krait report's **Resolution** section records its decisions. The
+Pashov Audit Group's open-source solidity-auditor skill, October 2026) and two manual reviews, by
+Kann Audits (November 2026) and Zealynx Security (December 2026). The Krait report's **Resolution** section records its decisions. The
 [AuditAgent companion](./audits/in-house/2026-10-06-Nethermind/README.md) records all six dispositions
 separately from the unchanged original report. Its accounting fixes change executable code after the
 first two scans. The Pashov scan ran after those fixes. Its two findings, 28 leads and Fizz follow-ups
@@ -401,7 +408,14 @@ implementation files at `a229ea3b` and the fixes through `8cf01e68`. Their
 Informational findings, each with BitChill's response; the fixes are
 [R121](./docs/relaunch/R121-kann-audit-followups.md) to
 [R129](./docs/relaunch/R129-kann-fix-review.md). The [audit index](./audits/README.md#kann-audits-review-november-2026)
-maps the issue numbers the specs cite to the report's IDs. Accepted risks are stated in this guide.
+maps the issue numbers the specs cite to the report's IDs.
+
+Zealynx Security reviewed the same 17 files at `6e9a92f` in December 2026. Its
+[final report](./audits/independent/2026-12-21-Zealynx-Security.pdf) counts one Low and four Informational
+findings: four fixed (two in the keeper, two in documentation) and one acknowledged (I-01, above). No fix
+changed the audited Solidity files. Its Kontrol proofs cover the default build, not the `via_ir` build that
+is deployed. The [audit index](./audits/README.md#zealynx-security-review-december-2026) lists each finding
+and its status. Accepted risks are stated in this guide.
 
 Slither and Aderyn run on `src/` only (`make slither`, `make aderyn`). Slither exits non-zero because
 its triaged findings are kept visible instead of suppressed. Each detector's classification, false

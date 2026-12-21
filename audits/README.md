@@ -18,12 +18,13 @@ replaces.
 | 2026-10-16 | [Pashov skills](https://github.com/pashov/skills) X-Ray | Automated (AI) pre-audit map | Same `src/` as the 2026-10-13 scan | No findings; invariants, entry points and threat model | [X-Ray](./in-house/2026-10-13-Pashov-Skills/x-ray/x-ray.md) · [notes](./in-house/2026-10-13-Pashov-Skills/README.md#x-ray) |
 | 2026-10-17 | [Pashov skills](https://github.com/pashov/skills) Fizz | Automated (AI-written fuzzing suite, Medusa) | Same `src/` as the 2026-10-13 scan | 106 properties; 0 SHOULD-HOLD failures, 2 EXPLORATORY for review | [report](../fizz_data/report.md) · [properties](../PROPERTIES.md) · [notes](./in-house/2026-10-13-Pashov-Skills/README.md#fizz) |
 | November 2026 | Kann Audits | Manual, with a review of the fixes | Relaunch at `a229ea3b`: the 17 relaunch implementation files under `src/`, without the interfaces or the legacy handlers; fixes reviewed through `8cf01e68` | 6 Low, 30 Info; 22 fixed, 14 acknowledged | [PDF](./independent/2026-12-02-Kann-Audits.pdf); fixes in [R121](../docs/relaunch/R121-kann-audit-followups.md)–[R129](../docs/relaunch/R129-kann-fix-review.md) |
+| December 2026 | [Zealynx Security](https://zealynx.io) (Carlos Vendrell Felici) | Manual, with stateful fuzzing, mutation testing and formal verification, and a review of the fixes | The 17 relaunch implementation files under `src/` at `6e9a92f` (tag `audit/zealynx-scope`); review days 10 to 16 December | 1 Low, 4 Info; 4 fixed, 1 acknowledged | [PDF](./independent/2026-12-21-Zealynx-Security.pdf); [section below](#zealynx-security-review-december-2026) |
 
 
 ## 2025 manual reviews
 
-Both were performed by Ivan Fitro, an independent researcher (later of Pashov Audit Group), on the
-code as it stood in 2025. Several contracts had different names then (`AdminOperations`,
+Both were performed by Ivan Fitro, an independent researcher (later of Pashov Audit Group and
+OpenZeppelin), on the code as it stood in 2025. Several contracts had different names then (`AdminOperations`,
 `TropykusDocHandler`), and the findings were addressed in that generation of the code.
 
 The 2026 relaunch changed most of what those reports describe: OpenZeppelin v5.7.0, solc 0.8.36, the
@@ -117,6 +118,43 @@ issue numbers. They map to the report as follows:
 The report leaves out #9, #13, #26 and one item of #18, which were documented in the repository before
 the review, and does not count one other item of #18. #2 was closed as invalid and #15 as a duplicate
 of #14. BitChill's responses treat #8 as not an issue and #11 as a duplicate of #4.
+
+## Zealynx Security review (December 2026)
+
+Carlos Vendrell Felici of [Zealynx Security](https://zealynx.io) reviewed the relaunch code by hand on five
+days between 10 and 16 December 2026. The scope was the 17 relaunch implementation files under `src/`, at
+the frozen commit `6e9a92f46c7e86cc07c7d57276c05c7030f21649` (tag `audit/zealynx-scope`), the same files as
+Kann Audits' review. The interfaces, the legacy handlers, the deployment scripts and the off-chain services
+were not in scope. The report also records which keeper changes it read, for L-01 and I-04. The
+[final report](./independent/2026-12-21-Zealynx-Security.pdf) is dated 21 December 2026.
+
+The report counts one Low and four Informational findings, and no Critical, High or Medium. Four are fixed
+and one is acknowledged. No fix changed the audited Solidity files.
+
+| ID | Finding | Status |
+|----|---------|--------|
+| L-01 | Stale schedules could delay weekly DOC purchases | Fixed in the keeper, which now drops stale schedules and retries. The contract keeps its all-or-nothing batches ([R66](../docs/relaunch/R66-batch-row-front-running.md)). A retry inside the protected window still needs an operator. |
+| I-01 | Sender fees could leave idle balances underfunded | Acknowledged. BitChill accepts the risk, stated in [`AUDIT_GUIDE.md`](../AUDIT_GUIDE.md). The proposed contract check, [#216](https://github.com/BitChillRSK/dca-contracts/pull/216), was closed without merging. |
+| I-02 | The guide understated price risk on Uniswap | Fixed in documentation, [#215](https://github.com/BitChillRSK/dca-contracts/pull/215). |
+| I-03 | Missing checks after the Safe accepts ownership | Fixed in documentation, [#215](https://github.com/BitChillRSK/dca-contracts/pull/215): the cutover runbook now reads and compares every setting after the last accept. |
+| I-04 | Large batches could exceed the keeper's gas limit | Fixed in the keeper, which now splits large batches and treats an estimate at the node cap as unknown. The measurements behind it are [R134](../docs/relaunch/R134-handler-row-gas.md), [#217](https://github.com/BitChillRSK/dca-contracts/pull/217). |
+
+L-01 and I-04 are changes to the keeper, which is not in this repository. The report checked L-01 by reading
+the code, and I-04 with tests and a run on a local fork. It did not verify the production deployment.
+
+Besides the findings, the review added tests under [`test/zealynx/`](../test/zealynx/): Echidna and Medusa
+suites ([#218](https://github.com/BitChillRSK/dca-contracts/pull/218)), Halmos and Z3 proofs
+([#219](https://github.com/BitChillRSK/dca-contracts/pull/219)), 22 Foundry tests that catch 24 deliberate
+changes the earlier suite missed ([#220](https://github.com/BitChillRSK/dca-contracts/pull/220)), and Kontrol
+proofs ([#225](https://github.com/BitChillRSK/dca-contracts/pull/225)).
+
+**Kontrol limits.** Kontrol proved 15 claims: ten that user actions are refused during the five-block
+protected purchase window, four that one user cannot change another user's position, and one that a
+withdrawal inside the window does not stop the due purchases. Another 15 proofs did not finish. The
+proofs start from one state and use the default compiler profile, so they do not cover the `via_ir` build
+that is deployed, gas costs, or a purchase being included in time. The same 30 tests also run as ordinary
+Foundry tests, and `make check-deploy` runs the whole suite against the `via_ir` build. See
+[`test/zealynx/kontrol/README.md`](../test/zealynx/kontrol/README.md).
 
 ## Static analysis
 
