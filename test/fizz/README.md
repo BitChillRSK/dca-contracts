@@ -63,7 +63,7 @@ buyer, clamped row, variable fee, lending, Dex, across handlers). A zero means t
 so a pass says nothing about it: run longer, or add a fixed case as in `../zealynx/ZealynxReachSP31.t.sol`.
 
 When a property fails, the engine prints a shrunk call sequence. Replay it as a Foundry test, as
-`../zealynx/ZealynxSP28Regression.t.sol` does, to debug it with traces.
+`test_SP28_twoBatchesOneMocHandler` in `../zealynx/ZealynxSameHandler.t.sol` does, to debug it with traces.
 
 ## How To Read The Suite
 
