@@ -40,3 +40,7 @@ fizz_data/corpus_echidna/
 
 # Zealynx Echidna and Medusa runs (corpora, logs, crytic exports)
 zealynx_data/
+
+# Zealynx Kontrol build output and proof data (FOUNDRY_PROFILE=zealynxkontrol)
+kout/
+kcache/

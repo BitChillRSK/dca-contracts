@@ -1,0 +1,37 @@
+Negative controls for the Kontrol proofs in this folder (see README.md). CONTROL ONLY: each hunk plants
+one deliberate bug in src/DcaManager.sol so the matching proof can be seen to fail. Apply on a scratch
+branch with `git apply test/zealynx/kontrol/negative-controls.diff`; never merge it into src.
+
+  M1  withdrawToken loses whenUserMutationsAllowed            -> WindowProofs.test_K1a_withdrawToken must fail
+  M2  depositToken resets cadenceAnchor to today's midnight   -> CaseProofs.test_K1c_depositToken (and K1b) must fail
+  M3  _withdrawToken reads the schedule without owner check   -> CaseProofs.test_K2_withdrawToken must fail
+
+diff --git a/src/DcaManager.sol b/src/DcaManager.sol
+index f86f8ea5..85b6f544 100644
+--- a/src/DcaManager.sol
++++ b/src/DcaManager.sol
+@@ -170,6 +170,7 @@ contract DcaManager is IDcaManager, BitChillOwnable, ReentrancyGuardTransient {
+         uint256 routeIndex = dcaSchedule.routeIndex;
+         // Store and log the new balance before the handler call.
+         dcaSchedule.tokenBalance = newTokenBalance;
++        dcaSchedule.cadenceAnchor = uint48(block.timestamp - (block.timestamp % 1 days)); // CONTROL M2
+         emit DcaManager__TokenBalanceUpdated(token, scheduleId, newTokenBalance);
+         _handlerForDeposit(token, routeIndex).depositToken(msg.sender, depositAmount);
+     }
+@@ -246,7 +247,6 @@ contract DcaManager is IDcaManager, BitChillOwnable, ReentrancyGuardTransient {
+     function withdrawToken(address token, uint64 scheduleId, uint256 withdrawalAmount)
+         external
+         override
+-        whenUserMutationsAllowed
+         nonReentrant
+     {
+         _withdrawToken(token, scheduleId, withdrawalAmount);
+@@ -726,7 +726,7 @@ contract DcaManager is IDcaManager, BitChillOwnable, ReentrancyGuardTransient {
+         private
+         returns (uint256 routeIndex, ITokenHandler handler)
+     {
+-        DcaSchedule storage dcaSchedule = _callersSchedule(token, scheduleId);
++        DcaSchedule storage dcaSchedule = s_dcaSchedules[token][scheduleId]; // CONTROL M3
+         uint128 tokenBalance = dcaSchedule.tokenBalance;
+         if (withdrawalAmount == type(uint256).max) withdrawalAmount = tokenBalance;
+         if (withdrawalAmount == 0) revert DcaManager__WithdrawalAmountMustBeGreaterThanZero();
