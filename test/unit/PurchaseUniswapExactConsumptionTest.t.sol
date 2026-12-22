@@ -174,7 +174,11 @@ contract PurchaseUniswapExactConsumptionTest is DcaDappTest {
         assertEq(afterPurchase.feeCollectorStablecoin, before.feeCollectorStablecoin, "stablecoin fee must not be paid");
         uint256 wrBtcBought = afterPurchase.handlerWrBtc - before.handlerWrBtc;
         uint256 collectorCredit = afterPurchase.collectorAccumulatedRbtc - before.collectorAccumulatedRbtc;
-        assertEq(afterPurchase.userAccumulatedRbtc - before.userAccumulatedRbtc + collectorCredit, wrBtcBought);
+        // Buyer and collector shares each floor, so up to one wei per share (one row plus the fee) stays
+        // on the handler, uncredited. Never more credited than bought.
+        uint256 credited = afterPurchase.userAccumulatedRbtc - before.userAccumulatedRbtc + collectorCredit;
+        assertLe(credited, wrBtcBought, "credited more rBTC than the swap returned");
+        assertLe(wrBtcBought - credited, 2, "more than floor dust left uncredited");
         assertEq(afterPurchase.feeCollectorWrBtc, before.feeCollectorWrBtc, "WRBTC stays on the handler");
         assertGt(collectorCredit, 0, "fee was not credited");
         assertGt(wrBtcBought, 0);

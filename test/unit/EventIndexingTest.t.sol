@@ -54,6 +54,9 @@ contract EventIndexingTest is DcaDappTest {
         address collector = IPurchaseFees(address(stablecoinHandler)).getFeeCollector();
         uint256 creditBefore = IPurchaseRbtc(address(stablecoinHandler)).getAccumulatedRbtcBalance(collector);
         uint256 collectorAssetBefore = isDexSwaps ? wrbtc.balanceOf(collector) : collector.balance;
+        // The harness collector is `makeAddr("feeCollector")`, a key anyone can derive, so on a fork the live
+        // chain may already hold tokens at it (one USDRIF from an earlier deployment). Compare deltas.
+        uint256 collectorStableBefore = stablecoin.balanceOf(collector);
 
         vm.recordLogs();
         makeSinglePurchase();
@@ -67,7 +70,7 @@ contract EventIndexingTest is DcaDappTest {
         );
         uint256 collectorAssetAfter = isDexSwaps ? wrbtc.balanceOf(collector) : collector.balance;
         assertEq(collectorAssetAfter, collectorAssetBefore, "the collector is not paid until it withdraws");
-        assertEq(stablecoin.balanceOf(collector), 0, "stablecoin fee must not be paid");
+        assertEq(stablecoin.balanceOf(collector), collectorStableBefore, "stablecoin fee must not be paid");
         _assertFirstPartyIndexing(logs);
     }
 
