@@ -13,7 +13,7 @@ import {scheduleIdAt} from "test/utils/ScheduleAt.sol";
  *         exactly the virtual debit. Local mocks and live fork lanes share this assertion.
  */
 contract ShareConsumptionTest is DcaDappTest {
-    uint256 constant WITHDRAWAL_AMOUNT = AMOUNT_TO_DEPOSIT / 4;
+    uint256 WITHDRAWAL_AMOUNT = AMOUNT_TO_DEPOSIT / 4;
 
     function setUp() public override {
         super.setUp();

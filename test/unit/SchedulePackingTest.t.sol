@@ -487,7 +487,8 @@ contract SchedulePackingTest is DcaDappTest {
         IDcaManager.DcaSchedule memory last = scheduleAt(dcaManager, USER, address(stablecoin), lastIndex);
         uint64 lastId = scheduleIdAt(dcaManager, USER, address(stablecoin), lastIndex);
         uint256 distinctAmount = last.purchaseAmount / 2;
-        if (distinctAmount < MIN_PURCHASE_AMOUNT) distinctAmount = MIN_PURCHASE_AMOUNT;
+        uint256 minAmount = MIN_PURCHASE_AMOUNT / s_stablecoinScale;
+        if (distinctAmount < minAmount) distinctAmount = minAmount;
 
         vm.prank(USER);
         dcaManager.setPurchaseAmount(address(stablecoin), lastId, distinctAmount);

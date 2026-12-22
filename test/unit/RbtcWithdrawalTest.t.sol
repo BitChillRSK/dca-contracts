@@ -46,13 +46,13 @@ contract RbtcWithdrawalTest is DcaDappTest {
             // Tip MoC commission ~0.252%; keep a tight canary rather than MAX_SLIPPAGE_PERCENT (0.5%).
             assertApproxEqRel(
                 rbtcBalanceAfterWithdrawal - rbtcBalanceBeforeWithdrawal,
-                netPurchaseAmount / s_btcPrice,
+                netPurchaseAmount * s_stablecoinScale / s_btcPrice,
                 MOC_ONE_PURCHASE_SLIPPAGE
             );
         } else {
             assertApproxEqRel(
                 rbtcBalanceAfterWithdrawal - rbtcBalanceBeforeWithdrawal,
-                netPurchaseAmount / s_btcPrice,
+                netPurchaseAmount * s_stablecoinScale / s_btcPrice,
                 _maxPurchaseSlippage()
             );
         }
@@ -76,7 +76,7 @@ contract RbtcWithdrawalTest is DcaDappTest {
         // } else if (keccak256(abi.encodePacked(swapType)) == keccak256(abi.encodePacked("dexSwaps"))) {
         assertApproxEqRel( // The mock contract that simulates swapping on Uniswap allows for some slippage
             rbtcBalanceAfterWithdrawal - rbtcBalanceBeforeWithdrawal,
-            totalStablecoinSpent / s_btcPrice,
+            totalStablecoinSpent * s_stablecoinScale / s_btcPrice,
             _maxPurchaseSlippage() // Allow a maximum difference of 0.5% (on fork tests we saw this was necessary for both MoC and Uniswap swaps)
         );
         // }
