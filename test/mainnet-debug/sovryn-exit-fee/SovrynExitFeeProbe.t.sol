@@ -5,7 +5,7 @@ import {Test, console2} from "forge-std/Test.sol";
 import {DcaDappTest} from "../../unit/DcaDappTest.t.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {IiToken} from "../../../src/sovryn-legacy/IiToken.sol";
-import {BPS_DENOMINATOR, DOC_HOLDER} from "../../Constants.sol";
+import {BPS_DENOMINATOR} from "../../Constants.sol";
 
 interface IExitFeeControllerView {
     function exitFeeEnabled() external view returns (bool);
@@ -33,6 +33,8 @@ contract SovrynExitFeeDirectBurnProbe is Test {
     address constant LIVE_FEE_SINK = 0xDDE75f75ff33Aa802f2316cCAe2bE77823fc6f9B;
     address constant SOVRYN_PROTOCOL = 0x5A0D867e0D70Fcc6Ade25C3F1B89d618b5B4Eaa7;
     uint256 constant DEPOSIT_AMOUNT = 1000 ether;
+    /// @dev Funded with `deal`, so the probe does not depend on a live holder's balance.
+    address internal holder = makeAddr("docHolder");
 
     function test_controllerFlagAndVault() external view {
         bool enabled = IExitFeeControllerView(EXIT_FEE_CONTROLLER).exitFeeEnabled();
@@ -55,19 +57,20 @@ contract SovrynExitFeeDirectBurnProbe is Test {
     }
 
     function testDirectITokenBurn_printFeeSplit() external {
-        vm.startPrank(DOC_HOLDER);
+        deal(DOC, holder, DEPOSIT_AMOUNT);
+        vm.startPrank(holder);
         IERC20(DOC).approve(I_TOKEN, DEPOSIT_AMOUNT);
-        IiToken(I_TOKEN).mint(DOC_HOLDER, DEPOSIT_AMOUNT);
-        uint256 shares = IERC20(I_TOKEN).balanceOf(DOC_HOLDER);
+        IiToken(I_TOKEN).mint(holder, DEPOSIT_AMOUNT);
+        uint256 shares = IERC20(I_TOKEN).balanceOf(holder);
 
-        uint256 userDocBefore = IERC20(DOC).balanceOf(DOC_HOLDER);
+        uint256 userDocBefore = IERC20(DOC).balanceOf(holder);
         uint256 legacyVaultBefore = IERC20(DOC).balanceOf(LEGACY_EXIT_FEE_VAULT);
         uint256 liveSinkBefore = IERC20(DOC).balanceOf(LIVE_FEE_SINK);
         address controllerReceiver = IExitFeeControllerView(EXIT_FEE_CONTROLLER).feeReceiver();
         uint256 controllerReceiverBefore = IERC20(DOC).balanceOf(controllerReceiver);
 
-        uint256 returned = IiToken(I_TOKEN).burn(DOC_HOLDER, shares);
-        uint256 received = IERC20(DOC).balanceOf(DOC_HOLDER) - userDocBefore;
+        uint256 returned = IiToken(I_TOKEN).burn(holder, shares);
+        uint256 received = IERC20(DOC).balanceOf(holder) - userDocBefore;
         uint256 legacyVaultDelta = IERC20(DOC).balanceOf(LEGACY_EXIT_FEE_VAULT) - legacyVaultBefore;
         uint256 liveSinkDelta = IERC20(DOC).balanceOf(LIVE_FEE_SINK) - liveSinkBefore;
         uint256 controllerReceiverDelta = IERC20(DOC).balanceOf(controllerReceiver) - controllerReceiverBefore;

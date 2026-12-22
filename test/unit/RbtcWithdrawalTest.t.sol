@@ -177,8 +177,7 @@ contract RbtcWithdrawalTest is DcaDappTest {
         if (block.chainid == ANVIL_CHAIN_ID) {
             stablecoin.mint(attacker, AMOUNT_TO_DEPOSIT);
         } else {
-            vm.prank(USER);
-            stablecoin.transfer(attacker, AMOUNT_TO_DEPOSIT);
+            deal(address(stablecoin), attacker, AMOUNT_TO_DEPOSIT);
         }
 
         vm.startPrank(attacker);

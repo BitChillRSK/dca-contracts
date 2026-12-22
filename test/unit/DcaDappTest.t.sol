@@ -281,14 +281,8 @@ contract DcaDappTest is Test {
                     MOC_IN_RATE_MAINNET, bytes32(uint256(214)), bytes32(uint256(uint160(DUMMY_COMMISSION_RECEIVER)))
                 );
 
-                // Fork tests - use token holders instead of minting
-                if (keccak256(abi.encodePacked(stablecoinType)) == keccak256(abi.encodePacked(DOC_STRING))) {
-                    // Set USER to DOC holder address
-                    USER = DOC_HOLDER;
-                } else if (keccak256(abi.encodePacked(stablecoinType)) == keccak256(abi.encodePacked(USDRIF_STRING))) {
-                    // Set USER to USDRIF holder address
-                    USER = USDRIF_HOLDER;
-                }
+                // Fork tests fund USER with `deal`, as the Anvil lane mints: no live holder to run dry.
+                deal(address(stablecoin), USER, USER_TOTAL_AMOUNT);
 
                 // Get BTC price from oracle
                 mocOracle = ICoinPairPrice(MOC_ORACLE_MAINNET);
@@ -301,14 +295,8 @@ contract DcaDappTest is Test {
                     bytes32(uint256(uint160(DUMMY_COMMISSION_RECEIVER)))
                 );
 
-                // Fork tests - use token holders instead of minting
-                if (keccak256(abi.encodePacked(stablecoinType)) == keccak256(abi.encodePacked(DOC_STRING))) {
-                    // Set USER to DOC holder address
-                    USER = DOC_HOLDER_TESTNET;
-                } else if (keccak256(abi.encodePacked(stablecoinType)) == keccak256(abi.encodePacked(USDRIF_STRING))) {
-                    // Set USER to USDRIF holder address
-                    USER = USDRIF_HOLDER;
-                }
+                // Fork tests fund USER with `deal`, as the Anvil lane mints: no live holder to run dry.
+                deal(address(stablecoin), USER, USER_TOTAL_AMOUNT);
 
                 mocOracle = ICoinPairPrice(MOC_ORACLE_TESTNET);
                 s_btcPrice = IMocOraclePrice(address(mocOracle)).getPrice() / 1e18;
@@ -344,19 +332,17 @@ contract DcaDappTest is Test {
                 // );
                 // require(success, "Mint function call failed");
 
-                // Fork tests - use token holders instead of minting
-                if (keccak256(abi.encodePacked(stablecoinType)) == keccak256(abi.encodePacked(DOC_STRING))) {
-                    // Set USER to DOC holder address
-                    USER = DOC_HOLDER;
-                } else if (keccak256(abi.encodePacked(stablecoinType)) == keccak256(abi.encodePacked(USDRIF_STRING))) {
-                    // Set USER to USDRIF holder address
-                    USER = USDRIF_HOLDER;
-                } else if (keccak256(abi.encodePacked(stablecoinType)) == keccak256(abi.encodePacked(USDT0_STRING))) {
-                    // No impersonated whale yet. Required make fork-* lanes skip USDT0
-                    // (Sovryn/Tropykus). Add USDT0_HOLDER before a dex-layerbank fork E2E.
+                if (keccak256(abi.encodePacked(stablecoinType)) == keccak256(abi.encodePacked(USDT0_STRING))) {
+                    // Funding is no longer the blocker (`deal` works on USDT0), but the lane has never been
+                    // validated live: with a funded USER, dozens of its tests fail on the live pools
+                    // (`Too little received`, unexpected logs). Keep it skipped until it is reviewed on its own.
+                    // Required make fork-* lanes skip USDT0 (Sovryn/Tropykus).
                     vm.skip(true);
                     return;
                 }
+
+                // Fork tests fund USER with `deal`, as the Anvil lane mints: no live holder to run dry.
+                deal(address(stablecoin), USER, USER_TOTAL_AMOUNT);
 
                 mocOracle = ICoinPairPrice(MOC_ORACLE_MAINNET);
                 s_btcPrice = IMocOraclePrice(address(mocOracle)).getPrice() / 1e18;
