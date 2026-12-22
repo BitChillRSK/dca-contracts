@@ -103,8 +103,9 @@ contract DcaDappTest is Test {
         }
         // LayerBank rounds each share mint half-up, so a redeem can pay one or two base units more than was
         // deposited. Against 18 decimals that is below any relative bound; against USDT0's 6 it is not.
-        // Allow two base units on the smallest amount compared (`AMOUNT_TO_SPEND`).
-        if (s_stablecoinScale != 1) return 2e18 / AMOUNT_TO_SPEND;
+        // The bound is relative and symmetric: two base units of `AMOUNT_TO_SPEND` (1e-8), so a larger
+        // amount allows proportionally more. Only the LayerBank lane on a USDT0 fork uses it.
+        if (isLayerbank && s_stablecoinScale != 1) return 2e18 / AMOUNT_TO_SPEND;
         return 1;
     }
 
@@ -373,6 +374,12 @@ contract DcaDappTest is Test {
         } else {
             revert("Invalid deploy environment");
         }
+
+        // The harness amounts follow `s_stablecoinScale`; fail here, with a clear message, if the token's real
+        // decimals ever disagree, not in dozens of swaps that revert on the floor.
+        assertEq(
+            s_stablecoinScale, 10 ** (18 - stablecoin.decimals()), "harness stablecoin scale does not match decimals()"
+        );
 
         // Set the shares based on protocol and current stablecoin. Idle has none.
         // LayerBank's aToken is not IShareToken (kToken/iToken); lending-share math lives in layerbank tests.
