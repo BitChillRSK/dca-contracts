@@ -1,6 +1,8 @@
 # Sovryn SIP-0094 exit-fee probe
 
-Live Rootstock fork checks for whether Sovryn's 0.1% Perimeter Fee (SIP-0094) is **charging** on iSUSD `burn`.
+Rootstock fork checks for whether Sovryn's 0.1% Perimeter Fee (SIP-0094) is **charging** on iSUSD `burn`.
+
+The probe runs at `FORK_BLOCK_SOVRYN` (before the Sovryn pause, after the SIP-0094 fee went live), because Sovryn is paused at the tip. Override with `make probe-sovryn-exit-fee FORK_BLOCK_SOVRYN=<block>`.
 
 Not part of `make check`, `make fork-*`, or CI (`test/mainnet-debug/**`). Needs `RSK_MAINNET_RPC_URL` in `.env`.
 

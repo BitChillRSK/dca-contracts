@@ -26,7 +26,7 @@ contract NetRedemptionTest is DcaDappTest {
     uint256 constant EXIT_FEE_BPS = 10; // the 0.10% Sovryn approved
     /// @dev not SIP-0094: a lending protocol withholding almost the whole redemption (rug / insolvency)
     uint256 constant RUG_EXIT_FEE_BPS = 9950;
-    uint256 constant WITHDRAWAL_AMOUNT = AMOUNT_TO_DEPOSIT / 2;
+    uint256 WITHDRAWAL_AMOUNT = AMOUNT_TO_DEPOSIT / 2;
     uint256 constant ROUNDING_TOLERANCE = 1e6; // the share conversion rounds up, so payouts can exceed the request by dust
 
     function setUp() public override {
@@ -62,11 +62,14 @@ contract NetRedemptionTest is DcaDappTest {
         uint256 rbtcBought = _accumulatedRbtc() - rbtcBefore;
         uint256 netRedeemed = _afterExitFee(AMOUNT_TO_SPEND);
         uint256 feeWeight = feeCalculator.calculateFee(AMOUNT_TO_SPEND);
-        uint256 expected = (netRedeemed * (AMOUNT_TO_SPEND - feeWeight) / AMOUNT_TO_SPEND) / s_btcPrice;
+        uint256 expected =
+            (netRedeemed * (AMOUNT_TO_SPEND - feeWeight) / AMOUNT_TO_SPEND) * s_stablecoinScale / s_btcPrice;
 
         assertApproxEqRel(rbtcBought, expected, _maxPurchaseSlippage());
         // the exit fee is a haircut on the purchase, not a free lunch: strictly less rBTC than a fee-free redeem
-        assertLt(rbtcBought, (AMOUNT_TO_SPEND - feeCalculator.calculateFee(AMOUNT_TO_SPEND)) / s_btcPrice);
+        assertLt(
+            rbtcBought, (AMOUNT_TO_SPEND - feeCalculator.calculateFee(AMOUNT_TO_SPEND)) * s_stablecoinScale / s_btcPrice
+        );
     }
 
     /**
@@ -282,7 +285,9 @@ contract NetRedemptionTest is DcaDappTest {
         buyRbtcOne(scheduleId);
 
         uint256 netPurchaseAmount = AMOUNT_TO_SPEND - feeCalculator.calculateFee(AMOUNT_TO_SPEND);
-        assertApproxEqRel(_accumulatedRbtc() - rbtcBefore, netPurchaseAmount / s_btcPrice, _maxPurchaseSlippage());
+        assertApproxEqRel(
+            _accumulatedRbtc() - rbtcBefore, netPurchaseAmount * s_stablecoinScale / s_btcPrice, _maxPurchaseSlippage()
+        );
     }
 
     /*//////////////////////////////////////////////////////////////

@@ -62,9 +62,19 @@ contract DcaDappTest is Test {
     // uint256 constant RBTC_TO_MINT_DOC = 0.2 ether; // 0.2 BTC
 
     // Fixed constants for all stablecoin types
-    uint256 constant USER_TOTAL_AMOUNT = 20000 ether;
-    uint256 constant AMOUNT_TO_DEPOSIT = 2000 ether;
-    uint256 constant AMOUNT_TO_SPEND = 200 ether;
+    /// @dev The test amounts are written in 18-decimal units. The live USDT0 token has 6 decimals (the Anvil
+    ///      mock has 18), so on a USDT0 fork every stablecoin amount shrinks by `s_stablecoinScale` and every
+    ///      oracle-implied rBTC expectation multiplies it back before dividing by the BTC price.
+    uint256 internal s_stablecoinScale = _stablecoinScale();
+    uint256 USER_TOTAL_AMOUNT = 20000 ether / s_stablecoinScale;
+    uint256 AMOUNT_TO_DEPOSIT = 2000 ether / s_stablecoinScale;
+    uint256 AMOUNT_TO_SPEND = 200 ether / s_stablecoinScale;
+
+    function _stablecoinScale() internal view returns (uint256) {
+        if (block.chainid == ANVIL_CHAIN_ID) return 1;
+        string memory coin = vm.envOr("STABLECOIN_TYPE", string(""));
+        return keccak256(bytes(coin)) == keccak256(bytes(USDT0_STRING)) ? 1e12 : 1;
+    }
 
     uint256 constant SCHEDULE_INDEX = 0;
     uint256 constant NUM_OF_SCHEDULES = 5;
@@ -91,6 +101,11 @@ contract DcaDappTest is Test {
         if (block.chainid == RSK_MAINNET_CHAIN_ID && isSovryn) {
             return 0.11e16; // 0.11%: 10 bps fee + dust
         }
+        // LayerBank rounds each share mint half-up, so a redeem can pay one or two base units more than was
+        // deposited. Against 18 decimals that is below any relative bound; against USDT0's 6 it is not.
+        // The bound is relative and symmetric: two base units of `AMOUNT_TO_SPEND` (1e-8), so a larger
+        // amount allows proportionally more. Only the LayerBank lane on a USDT0 fork uses it.
+        if (isLayerbank && s_stablecoinScale != 1) return 2e18 / AMOUNT_TO_SPEND;
         return 1;
     }
 
@@ -332,15 +347,6 @@ contract DcaDappTest is Test {
                 // );
                 // require(success, "Mint function call failed");
 
-                if (keccak256(abi.encodePacked(stablecoinType)) == keccak256(abi.encodePacked(USDT0_STRING))) {
-                    // Funding is no longer the blocker (`deal` works on USDT0), but the lane has never been
-                    // validated live: with a funded USER, dozens of its tests fail on the live pools
-                    // (`Too little received`, unexpected logs). Keep it skipped until it is reviewed on its own.
-                    // Required make fork-* lanes skip USDT0 (Sovryn/Tropykus).
-                    vm.skip(true);
-                    return;
-                }
-
                 // Fork tests fund USER with `deal`, as the Anvil lane mints: no live holder to run dry.
                 deal(address(stablecoin), USER, USER_TOTAL_AMOUNT);
 
@@ -368,6 +374,12 @@ contract DcaDappTest is Test {
         } else {
             revert("Invalid deploy environment");
         }
+
+        // The harness amounts follow `s_stablecoinScale`; fail here, with a clear message, if the token's real
+        // decimals ever disagree, not in dozens of swaps that revert on the floor.
+        assertEq(
+            s_stablecoinScale, 10 ** (18 - stablecoin.decimals()), "harness stablecoin scale does not match decimals()"
+        );
 
         // Set the shares based on protocol and current stablecoin. Idle has none.
         // LayerBank's aToken is not IShareToken (kToken/iToken); lending-share math lives in layerbank tests.
@@ -542,7 +554,11 @@ contract DcaDappTest is Test {
             vm.expectEmit(true, true, true, false); // Amounts may not match to the last wei on fork tests
         }
         emit PurchaseRbtc__RbtcBought(
-            USER, address(stablecoin), netPurchaseAmount / s_btcPrice, dcaDetailsIds[SCHEDULE_INDEX], AMOUNT_TO_SPEND
+            USER,
+            address(stablecoin),
+            netPurchaseAmount * s_stablecoinScale / s_btcPrice,
+            dcaDetailsIds[SCHEDULE_INDEX],
+            AMOUNT_TO_SPEND
         );
         buyRbtcOne(dcaDetailsIds[SCHEDULE_INDEX]);
 
@@ -567,7 +583,7 @@ contract DcaDappTest is Test {
         // } else if (keccak256(abi.encodePacked(swapType)) == keccak256(abi.encodePacked("dexSwaps"))) {
         assertApproxEqRel( // The mock contract that simulates swapping on Uniswap allows for some slippage
             rbtcBalanceAfterPurchase - rbtcBalanceBeforePurchase,
-            netPurchaseAmount / s_btcPrice,
+            netPurchaseAmount * s_stablecoinScale / s_btcPrice,
             _maxPurchaseSlippage() // Allow a maximum difference of 0.5% (on fork tests we saw this was necessary for both MoC and Uniswap swaps)
         );
         // }
@@ -585,7 +601,7 @@ contract DcaDappTest is Test {
         vm.prank(USER);
         assertApproxEqRel(
             IPurchaseRbtc(address(stablecoinHandler)).getAccumulatedRbtcBalance(USER),
-            totalStablecoinSpent / s_btcPrice,
+            totalStablecoinSpent * s_stablecoinScale / s_btcPrice,
             _maxPurchaseSlippage() // Allow a maximum difference of 0.75% (on fork tests we saw this was necessary for both MoC and Uniswap swaps)
         );
 
@@ -628,7 +644,7 @@ contract DcaDappTest is Test {
             assertEq(stablecoinBalanceBeforePurchase - stablecoinBalanceAfterPurchase, schedulePurchaseAmount);
             assertApproxEqRel(
                 rbtcBalanceAfterPurchase - rbtcBalanceBeforePurchase,
-                netPurchaseAmount / s_btcPrice,
+                netPurchaseAmount * s_stablecoinScale / s_btcPrice,
                 _maxPurchaseSlippage() // Allow a maximum difference of 0.75% (on fork tests we saw this was necessary for both MoC and Uniswap swaps)
             );
 
@@ -682,11 +698,13 @@ contract DcaDappTest is Test {
         vm.expectEmit(true, false, false, false); // the amount of rBTC purchased won't match exactly neither the amount of stablecoin spent in the case of Sovryn due to rounding errors
         if (isMocSwaps) {
             emit PurchaseRbtc__SuccessfulRbtcBatchPurchase(
-                address(stablecoin), totalGrossPurchaseAmount / s_btcPrice, totalGrossPurchaseAmount
+                address(stablecoin), totalGrossPurchaseAmount * s_stablecoinScale / s_btcPrice, totalGrossPurchaseAmount
             );
         } else if (isDexSwaps) {
             emit PurchaseRbtc__SuccessfulRbtcBatchPurchase(
-                address(stablecoin), (totalGrossPurchaseAmount * 995) / (1000 * s_btcPrice), totalGrossPurchaseAmount
+                address(stablecoin),
+                (totalGrossPurchaseAmount * 995 * s_stablecoinScale) / (1000 * s_btcPrice),
+                totalGrossPurchaseAmount
             );
         }
 
@@ -709,7 +727,7 @@ contract DcaDappTest is Test {
         // the contract until withdrawn.
         assertApproxEqRel(
             postStablecoinHandlerBalance - prevStablecoinHandlerBalance,
-            totalGrossPurchaseAmount / s_btcPrice,
+            totalGrossPurchaseAmount * s_stablecoinScale / s_btcPrice,
             _maxPurchaseSlippage() // Allow a maximum difference of 0.5% (on fork tests we saw this was necessary for both MoC and Uniswap purchases)
         );
 
@@ -718,7 +736,7 @@ contract DcaDappTest is Test {
 
         assertApproxEqRel(
             userAccumulatedRbtcPost - userAccumulatedRbtcPrev,
-            totalNetPurchaseAmount / s_btcPrice,
+            totalNetPurchaseAmount * s_stablecoinScale / s_btcPrice,
             _maxPurchaseSlippage() // Allow a maximum difference of 0.5% (on fork tests we saw this was necessary for both MoC and Uniswap purchases)
         );
 
@@ -737,7 +755,7 @@ contract DcaDappTest is Test {
 
         assertApproxEqRel(
             postStablecoinHandlerBalance2 - postStablecoinHandlerBalance,
-            totalGrossPurchaseAmount / s_btcPrice,
+            totalGrossPurchaseAmount * s_stablecoinScale / s_btcPrice,
             _maxPurchaseSlippage() // Allow a maximum difference of 0.5% (on fork tests we saw this was necessary for both MoC and Uniswap purchases)
         );
 

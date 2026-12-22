@@ -288,9 +288,17 @@ contract StandingApprovalProbe is Test {
         vm.prank(attacker);
         (bool ok, bytes memory reason) =
             I_TOKEN.call(abi.encodeCall(ISovrynFlashBorrowLike.flashBorrowToken, (1e18, attacker, attacker, "", "")));
+        string memory why = _revertReason(reason);
+        if (keccak256(bytes(why)) == keccak256("LoanTokenLogicBeacon:paused mode")) {
+            // Sovryn has been paused since the 2026-10-31 exploit: every iToken call reverts with this before
+            // it reaches the function table, so the probe cannot see whether `flashBorrowToken` exists.
+            // Skipped, not passed. It runs again as soon as Sovryn unpauses.
+            console2.log("Skipping: Sovryn iToken is paused, so flashBorrowToken cannot be probed");
+            vm.skip(true);
+        }
         assertFalse(ok, "Sovryn flash borrow is live again; re-examine the standing iDOC approval");
         assertEq(
-            _revertReason(reason),
+            why,
             "LoanTokenLogicProxy:target not active",
             "iDOC answered flashBorrowToken; re-examine the standing iDOC approval"
         );
@@ -327,11 +335,22 @@ contract StandingApprovalProbe is Test {
     ///      slice keeps trailing NULs that an `assertEq` sees.
     function _revertReason(bytes memory reason) private pure returns (string memory) {
         if (reason.length < 68) return "(no reason string)";
-        assembly {
-            mstore(add(reason, 0x04), sub(mload(reason), 0x04)) // length, minus the selector
-            reason := add(reason, 0x04) // step over the `Error(string)` selector
+        // Copy the payload: an in-place decode overwrote the caller's buffer, so a second call on the
+        // same `reason` returned "(no reason string)" and hid a healthy revert.
+        bytes memory payload = new bytes(reason.length - 4);
+        for (uint256 i; i < payload.length; ++i) {
+            payload[i] = reason[i + 4];
         }
-        return abi.decode(reason, (string));
+        return abi.decode(payload, (string));
+    }
+
+    /// @dev Guards `_revertReason`: decoding the same bytes twice gives the same string.
+    function test_revertReasonDecodeDoesNotChangeItsInput() public {
+        bytes memory reason = abi.encodeWithSignature("Error(string)", "LoanTokenLogicProxy:target not active");
+        string memory first = _revertReason(reason);
+        string memory second = _revertReason(reason);
+        assertEq(first, "LoanTokenLogicProxy:target not active");
+        assertEq(second, first, "a second decode of the same bytes must not change the result");
     }
 }
 
