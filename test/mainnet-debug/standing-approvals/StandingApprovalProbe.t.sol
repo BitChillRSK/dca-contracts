@@ -98,8 +98,6 @@ contract StandingApprovalProbe is Test {
     address internal constant USDT_USDRIF_HOP = 0xAf368c91793CB22739386DFCbBb2F1A9e4bCBeBf;
     uint24 internal constant USDRIF_HOP_FEE = 500;
 
-    address internal constant USDT0_HOLDER = 0xaeF6fABf3b0C9e5F9d6D5170AfC703A633479Bbd;
-
     /// @dev The two production lending spenders: `SovrynHandler._lendingSpender()` (iDOC, whose
     ///      underlying is DOC) and `LayerBankHandler._lendingSpender()` (the Aave-v3 Pool).
     address internal constant I_TOKEN = 0xd8D25f03EBbA94E15Df2eD4d6D38276B595593c1;
@@ -122,26 +120,19 @@ contract StandingApprovalProbe is Test {
     function test_maxAllowanceDecrementPerStablecoin() public {
         // Asserted, not just logged: these three answers are what the per-use saving is derived from,
         // so a token that changes behaviour must fail here rather than quietly restate the arithmetic.
-        _assertDecrement("DOC", DOC, DOC_HOLDER, 100e18, true);
-        _assertDecrement("USDRIF", USDRIF, USDRIF_HOLDER, 100e18, false);
-        _assertDecrement("USDT0", USDT0, USDT0_HOLDER, 100e6, true);
+        _assertDecrement("DOC", DOC, 100e18, true);
+        _assertDecrement("USDRIF", USDRIF, 100e18, false);
+        _assertDecrement("USDT0", USDT0, 100e6, true);
     }
 
     /// @dev Approves `max` from a fresh holder to a fresh spender, spends once, and checks the
     ///      allowance that survives. `spender` is an arbitrary address on purpose: the decrement is a
     ///      property of the token, not of who is approved.
-    function _assertDecrement(
-        string memory name,
-        address token,
-        address whale,
-        uint256 amount,
-        bool expectedToDecrement
-    ) internal {
+    function _assertDecrement(string memory name, address token, uint256 amount, bool expectedToDecrement) internal {
         address holder = makeAddr(string.concat(name, "Holder"));
         address spender = makeAddr(string.concat(name, "Spender"));
 
-        vm.prank(whale);
-        IERC20(token).transfer(holder, amount);
+        deal(token, holder, amount);
 
         vm.prank(holder);
         IERC20(token).approve(spender, type(uint256).max);
@@ -172,8 +163,7 @@ contract StandingApprovalProbe is Test {
      */
     function test_routerStandingApprovalIsUnreachableByAThirdParty() public {
         uint256 funded = 100e18;
-        vm.prank(USDRIF_HOLDER);
-        IERC20(USDRIF).transfer(victim, funded);
+        deal(USDRIF, victim, funded);
         vm.prank(victim);
         IERC20(USDRIF).approve(SWAP_ROUTER_02, type(uint256).max);
 
@@ -210,8 +200,7 @@ contract StandingApprovalProbe is Test {
             .getPool(USDRIF, USDT_USDRIF_HOP, USDRIF_HOP_FEE);
         assertTrue(pool != address(0), "USDRIF hop pool not found");
         PoolCallbackRelay relay = new PoolCallbackRelay(SWAP_ROUTER_02);
-        vm.prank(USDRIF_HOLDER);
-        IERC20(USDRIF).transfer(address(relay), 10e18); // the relay pays its own swap, so the frame commits
+        deal(USDRIF, address(relay), 10e18); // the relay pays its own swap, so the frame commits
         vm.prank(attacker);
         relay.attempt(pool, USDRIF, USDT_USDRIF_HOP, USDRIF_HOP_FEE, victim, 1e18);
         assertTrue(relay.calledBackTheRelay(), "pool did not call back its own caller");
@@ -227,8 +216,7 @@ contract StandingApprovalProbe is Test {
 
     function test_sovrynStandingApprovalIsUnreachableByAThirdParty() public {
         uint256 funded = 100e18;
-        vm.prank(DOC_HOLDER);
-        IERC20(DOC).transfer(victim, funded);
+        deal(DOC, victim, funded);
         vm.prank(victim);
         IERC20(DOC).approve(I_TOKEN, type(uint256).max);
 
@@ -241,8 +229,7 @@ contract StandingApprovalProbe is Test {
 
     function test_layerBankStandingApprovalIsUnreachableByAThirdParty() public {
         uint256 funded = 100e18;
-        vm.prank(USDRIF_HOLDER);
-        IERC20(USDRIF).transfer(victim, funded);
+        deal(USDRIF, victim, funded);
         vm.prank(victim);
         IERC20(USDRIF).approve(LAYERBANK_POOL, type(uint256).max);
 

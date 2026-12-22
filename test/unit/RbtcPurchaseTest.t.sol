@@ -567,10 +567,8 @@ contract RbtcPurchaseTest is DcaDappTest {
             // Local tests – mint directly
             stablecoin.mint(SECOND_USER, secondUserInitialStable);
         } else {
-            // On forked chains we transfer from USER (who already owns tokens)
-            vm.startPrank(USER);
-            stablecoin.transfer(SECOND_USER, secondUserInitialStable);
-            vm.stopPrank();
+            // On forked chains fund it with `deal`: no live holder to run dry
+            deal(address(stablecoin), SECOND_USER, secondUserInitialStable);
         }
 
         // Define how many schedules each user will have
@@ -673,10 +671,8 @@ contract RbtcPurchaseTest is DcaDappTest {
             // Local tests – mint directly
             stablecoin.mint(SECOND_USER, secondUserInitialStable);
         } else {
-            // On forked chains we transfer from USER (who already owns tokens)
-            vm.startPrank(USER);
-            stablecoin.transfer(SECOND_USER, secondUserInitialStable);
-            vm.stopPrank();
+            // On forked chains fund it with `deal`: no live holder to run dry
+            deal(address(stablecoin), SECOND_USER, secondUserInitialStable);
         }
 
         // Define how many schedules each user will have
@@ -773,10 +769,8 @@ contract RbtcPurchaseTest is DcaDappTest {
             // Local tests – mint directly
             stablecoin.mint(SECOND_USER, secondUserInitialStable);
         } else {
-            // On forked chains we transfer from USER (who already owns tokens)
-            vm.startPrank(USER);
-            stablecoin.transfer(SECOND_USER, secondUserInitialStable);
-            vm.stopPrank();
+            // On forked chains fund it with `deal`: no live holder to run dry
+            deal(address(stablecoin), SECOND_USER, secondUserInitialStable);
         }
 
         // Define how many schedules each user will have
