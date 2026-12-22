@@ -18,12 +18,20 @@ FORK_BLOCK_SOVRYN ?= 9325651
 # Rootstock mainnet 2026-08-31 10:39:35 UTC. Pins the R51 Dex quote-vs-floor table
 # (`make probe-dex-quote-floor`) so its rows reproduce. Bump only when re-observing.
 FORK_BLOCK_DEX_QUOTE ?= 9198813
+# Dex fork lanes (SWAP_TYPE=dexSwaps) run at this block. A batch of six 200-stablecoin rows is one swap of 1200,
+# and the live USDRIF/USDT0/WRBTC pools are thin: at the tip it lands about 3.0% under the oracle, past the 97%
+# swap floor, so `testDepleteHandlerBalance*` revert `Too little received`. At this block they pass.
+# Bump only after re-checking that a 1200 swap clears the floor.
+FORK_BLOCK_DEX ?= $(FORK_BLOCK_DEX_QUOTE)
 # Rootstock mainnet block for the R134 row-gas table (`make probe-handler-row-gas`). Bump only when re-measuring.
 FORK_BLOCK_ROW_GAS ?= 9500000
 # Live SIP-0094 probe (`make probe-sovryn-exit-fee`). Override with PROBE_VERBOSITY=-vvvv
 # or PROBE_MATCH=test_controllerFlagAndVault.
 PROBE_VERBOSITY ?= -vv
 PROBE_MATCH ?=
+
+# Pin only the Dex lanes; MoC lanes keep following the tip.
+DEX_FORK_BLOCK_FLAG = $(if $(filter dexSwaps,$(SWAP_TYPE)),--fork-block-number $(FORK_BLOCK_DEX),)
 
 # Targets
 .PHONY: all test moc dex help check ci check-deploy build build-deploy slither moc-none moc-layerbank moc-tropykus moc-sovryn dex-none dex-tropykus dex-sovryn dex-layerbank invariants invariants-layerbank invariants-sovryn fork fork-none fork-tropykus fork-sovryn fork-layerbank fork-dex-path probe-sovryn-exit-fee probe-moc-redeem-free-doc probe-dex-quote-floor probe-standing-approvals probe-handler-row-gas probe-zealynx coverage license-check fmt-check
@@ -161,7 +169,7 @@ fork-none:
 		exit 1; \
 	fi; \
 	SWAP_TYPE=$(SWAP_TYPE) LENDING_PROTOCOL=none EXPECTED_LENDING_PROTOCOL=none STABLECOIN_TYPE=$(STABLECOIN_TYPE) \
-	$(FORK_TEST_CMD) --fork-url $$RSK_MAINNET_RPC_URL
+	$(FORK_TEST_CMD) --fork-url $$RSK_MAINNET_RPC_URL $(DEX_FORK_BLOCK_FLAG)
 fork-sovryn:
 	@echo "Executing Sovryn fork tests with SWAP_TYPE=$(SWAP_TYPE) $(STABLECOIN_TYPE) at block $(FORK_BLOCK_SOVRYN)..."
 	@set -a; [ -f .env ] && . ./.env; set +a; \
@@ -179,7 +187,7 @@ fork-layerbank:
 		exit 1; \
 	fi; \
 	SWAP_TYPE=$(SWAP_TYPE) LENDING_PROTOCOL=layerbank EXPECTED_LENDING_PROTOCOL=layerbank STABLECOIN_TYPE=$(STABLECOIN_TYPE) \
-	$(FORK_TEST_CMD) --fork-url $$RSK_MAINNET_RPC_URL
+	$(FORK_TEST_CMD) --fork-url $$RSK_MAINNET_RPC_URL $(DEX_FORK_BLOCK_FLAG)
 # Dex path allowlist (R52). Full `fork-layerbank` / `fork-none` + dexSwaps still run purchase
 # tests against live Uniswap pools; those can revert `Too little received` and are not this gate.
 # Idle+DEX (R62) shares PurchaseUniswap, so the allowlist suite runs on both funding bases.
@@ -197,8 +205,10 @@ fork-dex-path:
 
 # Live iSUSD burn probe for SIP-0094 (excluded from check/fork/CI). See
 # test/mainnet-debug/sovryn-exit-fee/README.md. PROBE_VERBOSITY=-vvvv for the burn trace.
+# Pinned at FORK_BLOCK_SOVRYN: Sovryn is paused at the tip, so a burn there only reverts. That block is after the
+# SIP-0094 fee went live (about 9,219,745) and before the pause.
 probe-sovryn-exit-fee:
-	@echo "Probing live Sovryn iSUSD burn for SIP-0094 exit fee..."
+	@echo "Probing Sovryn iSUSD burn for SIP-0094 exit fee at block $(FORK_BLOCK_SOVRYN)..."
 	@set -a; [ -f .env ] && . ./.env; set +a; \
 	if [ -z "$$RSK_MAINNET_RPC_URL" ]; then \
 		echo "error: RSK_MAINNET_RPC_URL is not set. Add it to .env or export it."; \
@@ -207,7 +217,7 @@ probe-sovryn-exit-fee:
 	SWAP_TYPE=mocSwaps LENDING_PROTOCOL=sovryn EXPECTED_LENDING_PROTOCOL=sovryn STABLECOIN_TYPE=DOC \
 	forge test --match-path "test/mainnet-debug/sovryn-exit-fee/**" \
 		$(if $(PROBE_MATCH),--match-test $(PROBE_MATCH),) \
-		--fork-url $$RSK_MAINNET_RPC_URL $(PROBE_VERBOSITY) -j 1
+		--fork-url $$RSK_MAINNET_RPC_URL --fork-block-number $(FORK_BLOCK_SOVRYN) $(PROBE_VERBOSITY) -j 1
 
 # R71 MoC evidence (`test/mainnet-debug/moc-redeem-free-doc/`). Free DOC redeems without redeemDocRequest.
 probe-moc-redeem-free-doc:

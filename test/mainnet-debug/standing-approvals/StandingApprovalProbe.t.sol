@@ -288,6 +288,13 @@ contract StandingApprovalProbe is Test {
         vm.prank(attacker);
         (bool ok, bytes memory reason) =
             I_TOKEN.call(abi.encodeCall(ISovrynFlashBorrowLike.flashBorrowToken, (1e18, attacker, attacker, "", "")));
+        if (keccak256(bytes(_revertReason(reason))) == keccak256("LoanTokenLogicBeacon:paused mode")) {
+            // Sovryn has been paused since the 2026-10-31 exploit: every iToken call reverts with this before
+            // it reaches the function table, so the probe cannot see whether `flashBorrowToken` exists.
+            // Skipped, not passed. It runs again as soon as Sovryn unpauses.
+            console2.log("Skipping: Sovryn iToken is paused, so flashBorrowToken cannot be probed");
+            vm.skip(true);
+        }
         assertFalse(ok, "Sovryn flash borrow is live again; re-examine the standing iDOC approval");
         assertEq(
             _revertReason(reason),
