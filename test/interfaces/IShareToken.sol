@@ -16,5 +16,5 @@ interface IShareToken is IkToken, IiToken {
      * @param owner The address to query the balance of.
      * @return The balance of the specified address.
      */
-    function balanceOf(address owner) external override(IiToken, IkToken) returns (uint256);
+    function balanceOf(address owner) external view override(IiToken, IkToken) returns (uint256);
 }

@@ -94,7 +94,7 @@ abstract contract LayerBankHandler is LendingHandler, ILayerBankHandler {
         i_pool.withdraw(address(i_stablecoin), amountOut, address(this));
     }
 
-    function _receiptSharesBalance() internal override returns (uint256) {
+    function _receiptSharesBalance() internal view override returns (uint256) {
         return i_aToken.scaledBalanceOf(address(this));
     }
 

@@ -874,7 +874,7 @@ contract LendingHandlerHarness is LendingHandler {
         return address(this);
     }
 
-    function _receiptSharesBalance() internal override returns (uint256) {
+    function _receiptSharesBalance() internal view override returns (uint256) {
         return protocolShares;
     }
 

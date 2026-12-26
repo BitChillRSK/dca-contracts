@@ -257,10 +257,9 @@ abstract contract LendingHandler is TokenHandler, ILendingHandler {
 
     /**
      * @dev This handler's external receipt-share balance, read from the receipt token. Never a
-     *      protocol return value. Not `view`: some receipt-token ABIs declare their balance getter
-     *      without that mutability.
+     *      protocol return value.
      */
-    function _receiptSharesBalance() internal virtual returns (uint256);
+    function _receiptSharesBalance() internal view virtual returns (uint256);
 
     /**
      * @dev Move up to `sharesAmount` receipt shares from this contract to `to`. The default suits a
