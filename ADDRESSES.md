@@ -8,7 +8,7 @@ The relaunch contracts are not deployed yet. After cutover, the eight addresses 
 | Role | Rootstock mainnet | Source |
 |---|---|---|
 | Owner after handoff (BitChill Safe) | `0xdeAbdc410aB7B0f1Da830A6b355B5b938208315f` | `MAINNET_OWNER` |
-| Fee collector | `0x3caB92C050514A0368D71815CAc42ad746350F16` | `MAINNET_FEE_COLLECTOR` |
+| Fee collector | `0x4f62b4De416da22f50da3Ad2d2f3a08746A4513B` | `MAINNET_FEE_COLLECTOR` |
 
 ## External contracts the deployment binds to (Rootstock mainnet)
 
