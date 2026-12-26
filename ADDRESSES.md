@@ -2,13 +2,35 @@
 
 ## BitChill contracts
 
-The relaunch contracts are not deployed yet. After cutover, the eight addresses `DeployFinal` logs
-(`OperationsAdmin`, `DcaManager`, six handlers) are recorded here.
+### V2 (Rootstock mainnet)
+
+`DeployFinal` deployed these contracts on 2026-12-26. All eight have a full-match verification on
+Blockscout. The Safe owns all eight. At launch, the app and the keeper use only DOC.
+
+- Deployment ID: `rsk-mainnet-v2`
+- Release: tag `v2.0.0`, commit `f2e3882fbbf49d97bff8d5ebb63932816c81dbe2`
+- Chain ID: 30
+- Deployment block: 9529462 (`OperationsAdmin` creation)
+
+| Contract | Address |
+|---|---|
+| `OperationsAdmin` | [`0xC5DDbC3Ad1d7F4bfb86464d9041437Eb24CbbCeA`](https://rootstock.blockscout.com/address/0xC5DDbC3Ad1d7F4bfb86464d9041437Eb24CbbCeA) |
+| `DcaManager` | [`0xDCA2e2c8545D0f6943597339a7631272C3F45886`](https://rootstock.blockscout.com/address/0xDCA2e2c8545D0f6943597339a7631272C3F45886) |
+| DOC idle (`IdleDocHandlerMoc`) | [`0xA7d938CAa23e95f1f21d36E6020C043D50a88F3B`](https://rootstock.blockscout.com/address/0xA7d938CAa23e95f1f21d36E6020C043D50a88F3B) |
+| DOC LayerBank (`LayerBankDocHandlerMoc`) | [`0x9FC9067Dd1fE1ea6c6C821168cA74e908DB21025`](https://rootstock.blockscout.com/address/0x9FC9067Dd1fE1ea6c6C821168cA74e908DB21025) |
+| USDRIF idle (`IdleHandlerDex`) | [`0x931218e5c55Ea74b3641c635cE23124de930f8cD`](https://rootstock.blockscout.com/address/0x931218e5c55Ea74b3641c635cE23124de930f8cD) |
+| USDRIF LayerBank (`LayerBankHandlerDex`) | [`0x7734bC3Bd1B231F53a59A664e14c0621C43Da4a3`](https://rootstock.blockscout.com/address/0x7734bC3Bd1B231F53a59A664e14c0621C43Da4a3) |
+| USDT0 idle (`IdleHandlerDex`) | [`0x820d123e90d8F2DF80F6587721AD753952Fd941a`](https://rootstock.blockscout.com/address/0x820d123e90d8F2DF80F6587721AD753952Fd941a) |
+| USDT0 LayerBank (`LayerBankHandlerDex`) | [`0x22C88E7d8d503A2F40C6Af29175e5587690F47e9`](https://rootstock.blockscout.com/address/0x22C88E7d8d503A2F40C6Af29175e5587690F47e9) |
+
+Roles:
 
 | Role | Rootstock mainnet | Source |
 |---|---|---|
-| Owner after handoff (BitChill Safe) | `0xdeAbdc410aB7B0f1Da830A6b355B5b938208315f` | `MAINNET_OWNER` |
+| Owner (BitChill Safe, 2-of-3) | `0xdeAbdc410aB7B0f1Da830A6b355B5b938208315f` | `MAINNET_OWNER` |
 | Fee collector | `0x4f62b4De416da22f50da3Ad2d2f3a08746A4513B` | `MAINNET_FEE_COLLECTOR` |
+| Keeper (initial swapper) | `0x12a4D6aBe86Ba2aa12384A40Cf65cf3c3c7D1464` | `INITIAL_SWAPPER` |
+| Deployer (no owner role after handoff) | `0xD933a9E633dC5741AfC0e7aA0F3E8123c27486B8` | Broadcast `--sender` |
 
 ## External contracts the deployment binds to (Rootstock mainnet)
 
