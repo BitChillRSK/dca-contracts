@@ -59,8 +59,7 @@ forge script script/DeployFinal.s.sol:DeployFinal \
   --rpc-url $RSK_MAINNET_RPC_URL \
   --account <deployer-keystore> \
   --sender <deployer-address> \
-  --broadcast --legacy \
-  --verify --verifier blockscout --verifier-url $BLOCKSCOUT_API_URL
+  --broadcast --legacy --slow
 ```
 
 - `--sender` must be the address of the `--account` keystore. `DeployFinal` makes `msg.sender` the
@@ -68,13 +67,121 @@ forge script script/DeployFinal.s.sol:DeployFinal \
   inside `run()`.
 - `LENDING_PROTOCOL` must be set because the shared deploy base reads it with no fallback and rejects
   an unknown value. `DeployFinal` does not use it: it deploys all six handlers whatever the value.
-- Simulate first: run the command without `--broadcast` and without the `--verify` line, which forge
-  rejects unless `--broadcast` is present. That runs the deployment against the live chain and
-  prints the stack without sending anything.
+- Always use `--slow` on Rootstock. It sends one transaction and waits for its receipt before it
+  sends the next one.
+- Do not add `--verify` to this command. Verify after the broadcast
+  ([Verify on Blockscout](#verify-on-blockscout)).
+- Simulate first: run the command without `--broadcast`. That runs the deployment against the live
+  chain and prints the stack without sending anything.
 
 `DeployFinal.run()` is **mainnet-only** (fail-closed incomplete map on testnet). For a
 `via_ir` Rootstock **testnet** bytecode proof, use a representative component script under
 `FOUNDRY_PROFILE=deploy` (see R60); that is not a substitute for this full-stack mainnet cutover.
+
+### If the broadcast stops
+
+On 2026-12-26, the first mainnet broadcast sent all transactions at once, without `--slow`. The
+Rootstock node accepted nonces 0 to 15. It refused the other transactions with
+`transaction nonce too high` (-32010). Anvil fork rehearsals do not show this behaviour.
+
+1. Do not start a new deployment.
+2. Do not change the commit or the profile. Keep the `broadcast/` and `cache/` directories.
+3. Read the confirmed nonce: `cast nonce <deployer-address> --rpc-url $RSK_MAINNET_RPC_URL`.
+4. Wait until the confirmed nonce is equal to the last accepted nonce + 1.
+5. Run the same command again and add `--resume`. Make sure that `--slow` is in the command.
+
+`--resume` sends the saved transactions in the same order and with the same nonces. Thus the contract
+addresses do not change.
+
+### Verify on Blockscout
+
+Verify after the broadcast. During the broadcast, `--verify` failed on mainnet. First, Blockscout had
+not indexed the contract yet (`Address is not a smart-contract`). Then, Blockscout refused the
+requests (`Too many requests`). `--guess-constructor-args` also failed
+(`Response result is unexpectedly empty`).
+
+Blockscout limits requests to its Etherscan-compatible `/api/`. Without a key, the limit was about 10
+requests in a window of about 24 minutes. Each retry and each status poll of forge counts. An API key
+can raise the limit: pass it with `--etherscan-api-key`.
+
+1. Wait until Blockscout shows each address as a contract.
+2. Use the same commit that you deployed.
+3. Run the commands below from the repository root. They verify one contract at a time, with the
+   constructor arguments from the broadcast file.
+
+```bash
+export FOUNDRY_PROFILE=deploy
+forge build
+RUN=broadcast/DeployFinal.s.sol/30/run-latest.json
+
+# Prints the constructor arguments: the creation input minus the creation bytecode.
+constructor_args() {  # $1 = contract address
+  local query name input code
+  query='.transactions[] | select(.transactionType == "CREATE"
+    and (.contractAddress | ascii_downcase) == ($a | ascii_downcase))'
+  name=$(jq -r --arg a "$1" "$query | .contractName" "$RUN")
+  input=$(jq -r --arg a "$1" "$query | .transaction.input" "$RUN")
+  code=$(jq -r .bytecode.object "out/$name.sol/$name.json") || return 1
+  [ -n "$code" ] || return 1
+  case "$input" in
+    "$code"*) printf '%s' "${input#"$code"}" ;;
+    *) echo "$name: bytecode mismatch. Check the commit and the profile." >&2; return 1 ;;
+  esac
+}
+
+# One line per contract: <address> <path>:<ContractName>
+while read -r address contract; do
+  args=$(constructor_args "$address") || continue
+  forge verify-contract "$address" "$contract" \
+    --chain 30 --verifier blockscout --verifier-url https://rootstock.blockscout.com/api/ \
+    --compiler-version 0.8.36 --constructor-args "$args" \
+    --watch --retries 10 --delay 20 </dev/null
+  sleep 75
+done <<'LIST'
+<operations-admin> src/OperationsAdmin.sol:OperationsAdmin
+<dca-manager> src/DcaManager.sol:DcaManager
+<doc-idle> src/idle/IdleDocHandlerMoc.sol:IdleDocHandlerMoc
+<doc-layerbank> src/layerbank/LayerBankDocHandlerMoc.sol:LayerBankDocHandlerMoc
+<usdrif-idle> src/idle/IdleHandlerDex.sol:IdleHandlerDex
+<usdrif-layerbank> src/layerbank/LayerBankHandlerDex.sol:LayerBankHandlerDex
+<usdt0-idle> src/idle/IdleHandlerDex.sol:IdleHandlerDex
+<usdt0-layerbank> src/layerbank/LayerBankHandlerDex.sol:LayerBankHandlerDex
+LIST
+```
+
+#### If the rate limit blocks forge
+
+Use the Blockscout v2 endpoint. It has a different and higher limit (the response header showed 180).
+
+1. Set the address, the contract and the constructor arguments. `constructor_args` and `RUN` come
+   from the commands above.
+
+```bash
+ADDRESS=<contract-address>
+NAME=<ContractName>
+SOURCE=<path>:$NAME
+ARGS=$(constructor_args "$ADDRESS")
+```
+
+2. Write the standard JSON input and send it:
+
+```bash
+FOUNDRY_PROFILE=deploy forge verify-contract "$ADDRESS" "$SOURCE" \
+  --chain 30 --compiler-version 0.8.36 --show-standard-json-input > standard-input.json
+
+curl -X POST \
+  "https://rootstock.blockscout.com/api/v2/smart-contracts/$ADDRESS/verification/via/standard-input" \
+  -F "compiler_version=v0.8.36+commit.8a079791" \
+  -F "contract_name=$NAME" \
+  -F "files[0]=@standard-input.json;type=application/json" \
+  -F "autodetect_constructor_args=false" \
+  -F "constructor_args=$ARGS" \
+  -F "license_type=none"
+```
+
+3. The response `Smart-contract verification started` does not show success. Read
+   `https://rootstock.blockscout.com/api/v2/smart-contracts/$ADDRESS` and make sure that
+   `is_fully_verified` is `true`.
 
 ## Ownership handoff
 
@@ -92,6 +199,10 @@ in the same broadcast, and then calls `transferOwnership(MAINNET_OWNER)` on each
 The Safe sends `acceptOwnership()` to each contract. Until those accepts land, the deploying EOA can
 still govern and can propose a different address if the Safe address was wrong.
 
+On 2026-12-26, one Safe Transaction Builder batch accepted all eight contracts on mainnet. The batch
+had 8 `acceptOwnership()` calls (value 0, data `0x79ba5097`). Sign it only after the checks in
+[After broadcast](#after-broadcast) pass.
+
 **Testnet.** Broadcast from `TESTNET_OWNER`. The lane scripts revert before any `CREATE` if a
 different key is used. That EOA owns every contract when the script ends and `pendingOwner` is zero,
 so there is no `acceptOwnership`.
@@ -101,6 +212,9 @@ calls `transferOwnership(new)` and the incoming owner calls `acceptOwnership()`.
 always reverts.
 
 ## After broadcast
+
+Before you run a check command, define each shell variable that the command uses. A new shell does not
+keep the variables of the deployment shell.
 
 1. Copy every address from the script log into the private ops sheet. Consumer issues get them only
    at step 7.
