@@ -68,7 +68,7 @@ abstract contract SovrynHandler is LendingHandler {
         i_iToken.burn(address(this), sharesAmount);
     }
 
-    function _receiptSharesBalance() internal override returns (uint256) {
+    function _receiptSharesBalance() internal view override returns (uint256) {
         return i_iToken.balanceOf(address(this));
     }
 

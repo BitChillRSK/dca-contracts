@@ -30,7 +30,7 @@ interface IkToken {
      * @param owner The address to query the balance of.
      * @return The balance of the specified address.
      */
-    function balanceOf(address owner) external returns (uint256);
+    function balanceOf(address owner) external view returns (uint256);
 
     /**
      * @notice Check the exchange rate from the underlying to the CToken

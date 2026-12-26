@@ -30,7 +30,7 @@ interface IiToken {
      * @param owner The address to query the balance of.
      * @return The balance of the specified address.
      */
-    function balanceOf(address owner) external returns (uint256);
+    function balanceOf(address owner) external view returns (uint256);
 
     /**
      * @notice Calculates the exchange rate from the underlying stablecoin to iToken

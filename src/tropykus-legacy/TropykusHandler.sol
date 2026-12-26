@@ -74,7 +74,7 @@ abstract contract TropykusHandler is LendingHandler, ITropykusHandler {
         if (result != 0) revert TropykusHandler__LendingProtocolRedeemFailed(result);
     }
 
-    function _receiptSharesBalance() internal override returns (uint256) {
+    function _receiptSharesBalance() internal view override returns (uint256) {
         return i_kToken.balanceOf(address(this));
     }
 
