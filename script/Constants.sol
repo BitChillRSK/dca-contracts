@@ -24,7 +24,7 @@ uint256 constant RSK_TESTNET_CHAIN_ID = 31;
 address constant TESTNET_OWNER = 0x31e0FacEa072EE621f22971DF5bAE3a1317E41A4;
 address constant MAINNET_OWNER = 0xdeAbdc410aB7B0f1Da830A6b355B5b938208315f;
 address constant TESTNET_FEE_COLLECTOR = TESTNET_OWNER;
-address constant MAINNET_FEE_COLLECTOR = 0x3caB92C050514A0368D71815CAc42ad746350F16;
+address constant MAINNET_FEE_COLLECTOR = 0x4f62b4De416da22f50da3Ad2d2f3a08746A4513B;
 
 // Local and fork deploy accounts. `DeployBase` derives the owner and the fee collector from these
 // labels with `makeAddr` when no live network is targeted; the addresses above win on testnet and
