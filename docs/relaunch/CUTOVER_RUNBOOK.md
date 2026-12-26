@@ -107,7 +107,8 @@ can raise the limit: pass it with `--etherscan-api-key`.
 1. Wait until Blockscout shows each address as a contract.
 2. Use the same commit that you deployed.
 3. Run the commands below from the repository root. They verify one contract at a time, with the
-   constructor arguments from the broadcast file.
+   constructor arguments from the broadcast file. At the end, `verify_all` prints each address that
+   failed and returns a non-zero status.
 
 ```bash
 export FOUNDRY_PROFILE=deploy
@@ -130,14 +131,19 @@ constructor_args() {  # $1 = contract address
 }
 
 # One line per contract: <address> <path>:<ContractName>
-while read -r address contract; do
-  args=$(constructor_args "$address") || continue
-  forge verify-contract "$address" "$contract" \
-    --chain 30 --verifier blockscout --verifier-url https://rootstock.blockscout.com/api/ \
-    --compiler-version 0.8.36 --constructor-args "$args" \
-    --watch --retries 10 --delay 20 </dev/null
-  sleep 75
-done <<'LIST'
+verify_all() {
+  local address contract args failed=""
+  while read -r address contract; do
+    if ! args=$(constructor_args "$address"); then
+      failed="$failed $address"
+      continue
+    fi
+    forge verify-contract "$address" "$contract" \
+      --chain 30 --verifier blockscout --verifier-url https://rootstock.blockscout.com/api/ \
+      --compiler-version 0.8.36 --constructor-args "$args" \
+      --watch --retries 10 --delay 20 </dev/null || failed="$failed $address"
+    sleep 75
+  done <<'LIST'
 <operations-admin> src/OperationsAdmin.sol:OperationsAdmin
 <dca-manager> src/DcaManager.sol:DcaManager
 <doc-idle> src/idle/IdleDocHandlerMoc.sol:IdleDocHandlerMoc
@@ -147,6 +153,9 @@ done <<'LIST'
 <usdt0-idle> src/idle/IdleHandlerDex.sol:IdleHandlerDex
 <usdt0-layerbank> src/layerbank/LayerBankHandlerDex.sol:LayerBankHandlerDex
 LIST
+  [ -z "$failed" ] || { echo "Verification failed:$failed" >&2; return 1; }
+}
+verify_all
 ```
 
 #### If the rate limit blocks forge
@@ -200,8 +209,9 @@ The Safe sends `acceptOwnership()` to each contract. Until those accepts land, t
 still govern and can propose a different address if the Safe address was wrong.
 
 On 2026-12-26, one Safe Transaction Builder batch accepted all eight contracts on mainnet. The batch
-had 8 `acceptOwnership()` calls (value 0, data `0x79ba5097`). Sign it only after the checks in
-[After broadcast](#after-broadcast) pass.
+had 8 `acceptOwnership()` calls (value 0, data `0x79ba5097`). Sign it only once steps 2 through 4 of
+[After broadcast](#after-broadcast) pass, including `pendingOwner()` being the Safe on all eight. Do step 6
+after the batch executes.
 
 **Testnet.** Broadcast from `TESTNET_OWNER`. The lane scripts revert before any `CREATE` if a
 different key is used. That EOA owns every contract when the script ends and `pendingOwner` is zero,
